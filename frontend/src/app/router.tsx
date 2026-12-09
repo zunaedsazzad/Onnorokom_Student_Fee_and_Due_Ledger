@@ -1,0 +1,23 @@
+import { createBrowserRouter, Navigate } from 'react-router'
+import { AppLayout } from './layout/AppLayout'
+import { AdmissionPage } from '@/pages/AdmissionPage'
+import { CollectionsPage } from '@/pages/CollectionsPage'
+import { NotFoundPage } from '@/pages/NotFoundPage'
+import { SetupPage } from '@/pages/SetupPage'
+import { StudentDetailPage } from '@/pages/StudentDetailPage'
+import { StudentsPage } from '@/pages/StudentsPage'
+
+export const router = createBrowserRouter([
+  {
+    element: <AppLayout />,
+    children: [
+      { index: true, element: <Navigate to="/students" replace /> },
+      { path: 'setup', element: <SetupPage /> },
+      { path: 'admission', element: <AdmissionPage /> },
+      { path: 'students', element: <StudentsPage /> },
+      { path: 'students/:studentId', element: <StudentDetailPage /> },
+      { path: 'collections', element: <CollectionsPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+])

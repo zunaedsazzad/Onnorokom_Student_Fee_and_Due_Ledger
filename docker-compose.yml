@@ -1,0 +1,60 @@
+# One-command start (FR-CF-04):  docker compose up --build
+# UI: http://localhost:5173   API: http://localhost:8080   Health: http://localhost:8080/health
+name: feeledger
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-feeledger}
+      POSTGRES_USER: ${POSTGRES_USER:-feeledger}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-feeledger}
+      TZ: UTC
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB:-feeledger};Username=${POSTGRES_USER:-feeledger};Password=${POSTGRES_PASSWORD:-feeledger};Gss Encryption Mode=Disable
+      ConnectionStrings__Redis: redis:6379
+      Cors__AllowedOrigins__0: http://localhost:${WEB_PORT:-5173}
+      # Deliberately not Dhaka: proves day boundaries do not depend on the server TZ (BR-09).
+      TZ: America/New_York
+    ports:
+      - "${API_PORT:-8080}:8080"
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-5173}:80"
+
+volumes:
+  pgdata:

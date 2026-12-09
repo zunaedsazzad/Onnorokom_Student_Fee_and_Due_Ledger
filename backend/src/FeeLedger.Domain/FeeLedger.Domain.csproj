@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure domain: entities, value objects and money/time rules. No framework dependencies. -->
+</Project>

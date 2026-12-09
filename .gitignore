@@ -1,0 +1,23 @@
+# Secrets / local env
+.env
+*.local
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+.vs/
+
+# Node
+node_modules/
+dist/
+
+# Editors / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+
+# The assignment brief stays out of the public repo.
+*.pdf
