@@ -1,3 +1,4 @@
+using FeeLedger.Application.Common.Abstractions;
 using Microsoft.EntityFrameworkCore;
 
 namespace FeeLedger.Infrastructure.Persistence;
@@ -6,11 +7,13 @@ namespace FeeLedger.Infrastructure.Persistence;
 /// PostgreSQL is the single source of truth for money, receipts and ledgers. Entity mappings live
 /// in <c>Persistence/Configurations</c> as <see cref="IEntityTypeConfiguration{TEntity}"/> classes.
 /// </summary>
-public sealed class FeeLedgerDbContext(DbContextOptions<FeeLedgerDbContext> options) : DbContext(options)
+public sealed class FeeLedgerDbContext(DbContextOptions<FeeLedgerDbContext> options) : DbContext(options), IAppDbContext
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+        // Trigram indexes back case-insensitive partial search on student name and mobile (NFR-06).
+        modelBuilder.HasPostgresExtension("pg_trgm");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FeeLedgerDbContext).Assembly);
     }
 

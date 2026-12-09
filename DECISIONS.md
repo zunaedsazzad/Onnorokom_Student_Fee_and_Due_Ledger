@@ -1,41 +1,233 @@
 # Decisions
 
-Assumptions, trade-offs and what would change in production. Grows as features land.
+Assumptions, trade-offs, and what would change in production. Entries are numbered in the order
+they were made and are never renumbered. Each entry names the requirement IDs it serves (see the
+[functional requirements](./Udvash%20Unmesh%20Fee%20%26%20Due%20Ledger%20%E2%80%94%20Functional%20Requirements.md))
+and where the evidence lives.
 
-## Architecture
+Every entry uses the same fields: **Decision** (what was chosen), **Why**, **Rejected** (the
+alternatives considered), and **Evidence** (the code or test that proves it).
 
-- **Clean architecture, four backend projects** (`Domain`, `Application`, `Infrastructure`, `Api`).
-  Money and time rules live in `Domain` with no framework dependencies so they are unit-testable in
-  isolation; persistence and Redis are adapters behind ports.
-- **Minimal APIs grouped into endpoint modules** (`IEndpointModule`), discovered at startup. Each
-  feature owns its routes; `Program.cs` never changes when a feature is added.
-- **.NET 10** satisfies the brief's ".NET 8+" and is the current LTS.
-- **Errors are RFC 7807 problem+json** with a stable `code` and a plain-language `detail`
-  (`GlobalExceptionHandler`). Expected failures are typed exceptions (`BadRequestException` 400,
-  `NotFoundException` 404, `ConflictException` 409, `BusinessRuleException` 422).
-- **Correlation id** per request (`X-Correlation-Id`, echoed back, attached to every log line).
-- **Warnings are errors** and analyzers run at `latest-recommended`; package versions are managed
-  centrally in `Directory.Packages.props`.
+---
 
-## Data and consistency
+## 1. Context and assumptions
 
-- PostgreSQL is the only source of truth for money and receipt serials. Redis is a best-effort cache
-  (`RedisCacheService` swallows Redis failures); the Redis health check reports `Degraded`, not
-  `Unhealthy`, because the app stays correct without it.
-- `EnableRetryOnFailure` is **off**: money writes use explicit transactions with row locks, and a
-  blind retry strategy would require wrapping every unit of work in an execution strategy.
-- Migrations run on startup; EF Core's migration lock makes concurrent instance start-up safe.
-- Snake_case table/column names (`EFCore.NamingConventions`) so hand-written SQL (row locks, the
-  load-test check script) stays readable.
+### D-01 Scope and order of work
+- **Decision:** Build every **Must** first, then the **Should** items inside those modules, then the
+  brief's two bonuses (due report, load test). The extra (EX) features come last and are
+  time-boxed. There is no login (as the brief says); the branch is picked from a dropdown at the top
+  of every page.
+- **Why:** The repository is judged as it stands at the deadline. A working core beats a wide but
+  shaky feature list.
+- **Evidence:** [docs/IMPLEMENTATION_PLAN.md](./docs/IMPLEMENTATION_PLAN.md) §1–§2.
 
-## Time
+## 2. Architecture
 
-- All instants are stored as UTC `timestamptz`. Dhaka day boundaries are computed by
-  `DhakaTime.DayRangeUtc` as a half-open UTC range so indexes on `received_at` stay usable.
-- The API container runs with `TZ=America/New_York` on purpose to prove nothing depends on the
-  server's time zone.
+### D-02 Four backend layers
+- **Decision:** `Domain` → `Application` → `Infrastructure` → `Api`, with dependencies pointing
+  inward only. Money, fee and Dhaka-time rules live in `Domain` with no package dependencies.
+- **Why:** The rules that move money can be unit-tested without a database or web host.
+  Persistence and Redis are replaceable adapters.
+- **Rejected:** A single project. It is faster to start, but the money rules end up mixed with EF and
+  HTTP code.
 
-## Open decisions (from the requirements doc)
+### D-03 Use-case handlers without a mediator library
+- **Decision:** One handler class per use case. Handlers are marked with `IHandler`, registered as
+  scoped by an assembly scan, and injected straight into endpoints.
+- **Why:** Plain classes are explicit, easy to step through, and easy to test.
+- **Rejected:** MediatR. Its licence is now commercial, and a pipeline adds indirection this app
+  does not need.
+- **Evidence:** `Application/DependencyInjection.cs`.
 
-See "Decisions to record in DECISIONS.md" in the requirements document; each will be recorded here
-when the related feature is implemented.
+### D-04 Application layer reads and writes through `IAppDbContext`; locking SQL stays in Infrastructure
+- **Decision:** `Application` references EF Core and works through `IAppDbContext` (DbSets added
+  per feature). Row locks (`SELECT … FOR UPDATE`) and the receipt-counter `UPDATE … RETURNING` will
+  sit behind dedicated ports implemented in Infrastructure.
+- **Why:** LINQ queries in handlers stay simple. The concurrency-critical SQL lives in one
+  reviewable file.
+- **Rejected:** A repository per entity, which wraps EF for little gain.
+
+### D-05 Endpoint modules registered through DI
+- **Decision:** Each feature exposes an `IEndpointModule`. Modules are found by assembly scan,
+  registered in DI, and mapped at startup.
+- **Why:** Adding a feature never edits `Program.cs`. Tests can register extra *probe* modules to
+  exercise the shared pipeline.
+- **Evidence:** `Api/Endpoints/IEndpointModule.cs`, `IntegrationTests/Support/ProbeEndpoints.cs`.
+
+### D-06 Toolchain and build hygiene
+- **Decision:**
+  - .NET 10 (current LTS; meets ".NET 8+").
+  - Analyzers at `latest-recommended`, with warnings treated as errors.
+  - Central package versions with **transitive pinning**.
+  - `dotnet-ef` pinned as a local tool.
+- **Why:** Mixed EF Core patch versions were already caught once (MSB3277), and pinning stops that
+  happening again. A clean build is a cheap quality bar.
+
+## 3. Data model and money
+
+### D-07 Money is whole taka: `bigint` in the database, `decimal` in request DTOs (BR-01)
+- **Decision:** All money columns are `bigint` taka. Request DTOs carry money as `decimal`, and the
+  `WholeTaka()` rule rejects fractions.
+- **Why:** With `long` in the DTO, `1500.50` fails JSON binding with a generic error. With `decimal`
+  plus a validator, the cashier sees "Amount must be a whole number of taka." next to the field.
+- **Evidence:** `Application/Common/Validation/RuleBuilderExtensions.cs`,
+  `ErrorPipelineTests.Validation_errors_are_reported_per_field_in_camel_case`.
+
+### D-08 Schema conventions
+- **Decision:** snake_case names (`EFCore.NamingConventions`); migrations applied on startup; the
+  first migration enables `pg_trgm` for partial name and mobile search (NFR-06).
+- **Why:** Hand-written SQL (row locks, load-test checks) stays readable. One-command start
+  (FR-CF-04).
+- **Evidence:** `Persistence/Migrations/*_Init.cs`, `DatabaseTests.Startup_migrations_install_pg_trgm`.
+
+### D-09 Bangladeshi mobile format (requirements-doc decision "Mobile format")
+- **Decision:**
+  - Accept `01[3-9]` + 8 digits.
+  - Also accept the `+880` / `880` forms, spaces and dashes.
+  - Store the normalised `01XXXXXXXXX`.
+- **Why:** Front-desk staff type numbers in many forms; search and duplicate checks need one
+  canonical form.
+- **Evidence:** `Domain/Students/MobileNumber.cs`, `MobileNumberTests`.
+
+## 4. Receipts, locking and concurrency
+
+### D-10 Explicit transactions; no automatic retries
+- **Decision:** `ITransactionRunner` runs work in one READ COMMITTED transaction. Nested calls join
+  the outer one. On failure the EF change tracker is cleared. `EnableRetryOnFailure` is **off**.
+- **Why:** Money writes rely on row locks inside one transaction. A blind retry strategy would need
+  an execution-strategy wrapper around every unit of work and could hide real conflicts. Clearing
+  the tracker lets a handler re-read safely after a unique-key race (for idempotent replay).
+- **Evidence:** `Infrastructure/Persistence/EfTransactionRunner.cs`.
+
+### D-11 Database constraints are the race-safe backstop
+- **Decision:** `IExceptionTranslator` maps PostgreSQL errors to API errors:
+  - unique violation → 409 (by constraint name, or a generic `CONFLICT`)
+  - check violation → 422
+  - foreign-key violation → 422 `REFERENCE_NOT_FOUND`
+  - deadlock or serialization failure → 409 `CONCURRENT_UPDATE`
+- **Why:** Handlers pre-check to give friendly messages, but two cashiers can race past a
+  pre-check. The constraint then decides, and the client still gets a clean 4xx instead of a 500.
+- **Evidence:** `PostgresExceptionTranslator.cs`, `ErrorPipelineTests.Database_unique_violation_becomes_409`.
+
+## 5. Idempotency
+
+_Recorded with P6 (payments). The planned design is in the implementation plan, §3.3._
+
+## 6. Time and reporting
+
+### D-12 Store UTC; compute business days in Dhaka (BR-09)
+- **Decision:**
+  - Every instant is stored as UTC `timestamptz`.
+  - A "day" is a Dhaka calendar day, turned into a half-open UTC range by `DhakaTime.DayRangeUtc`.
+  - The API container deliberately runs with `TZ=America/New_York`.
+- **Why:** Range queries keep using indexes. Running in a foreign time zone proves nothing depends
+  on the server's clock settings.
+- **Evidence:** `DhakaTimeTests`, `docker-compose.yml`.
+
+### D-13 JSON timestamps: written in Dhaka time, must arrive with an offset
+- **Decision:** Every `DateTimeOffset` is written as `2026-12-10T11:30:00+06:00`. Incoming
+  timestamps without an explicit offset are rejected with a field-level 400.
+- **Why:** Output is unambiguous and matches what cashiers read. Never guessing the time zone of
+  input removes a whole class of off-by-6-hours bugs.
+- **Evidence:** `Api/Infrastructure/Json/DhakaDateTimeOffsetConverter.cs`, `JsonTimeTests`.
+
+## 7. API contract choices
+
+### D-14 Errors: problem+json with a code catalogue
+- **Decision:** Every error is RFC 7807 with:
+  - `code`: stable and machine-readable (catalogue in the plan, §3.4)
+  - `detail`: plain language, safe to show as-is
+  - `errors`: optional, per field, in camelCase
+  - `traceId`: equals `X-Correlation-Id`
+
+  Error handling:
+  - Malformed JSON → 400 `BAD_REQUEST`.
+  - A wrong JSON type → 400 `VALIDATION_FAILED`, keyed by the JSON path.
+  - Unexpected errors → 500 with a generic message; internal details are only logged.
+  - Binding failures throw in **every** environment (`ThrowOnBadRequest = true`), so Production
+    returns the same shape as Development.
+- **Why:** The UI can show any error directly (FR-UI-04), and support can find the request in the
+  logs from the id the user sees.
+- **Evidence:** `GlobalExceptionHandler.cs`, `ErrorPipelineTests`.
+
+### D-15 Paging clamps instead of rejecting
+- **Decision:** `page` below 1 becomes 1. `size` is clamped to 1–100 (default 20, FR-SL-04).
+- **Why:** A stale or hand-edited link should still show a page, not an error.
+- **Evidence:** `PagingTests`.
+
+## 8. Caching (Redis)
+
+### D-16 Redis is best-effort
+- **Decision:**
+  - Redis failures are logged and treated as cache misses.
+  - `AbortOnConnectFail=false`, so the API starts without Redis.
+  - The Redis health check reports **Degraded**, not Unhealthy.
+- **Why:** Redis is never the source of truth for money or receipts (NFR-05). Losing it may make
+  the app slower, never wrong.
+- **Evidence:** `Infrastructure/Caching/RedisCacheService.cs`, `Infrastructure/DependencyInjection.cs`.
+
+## 9. Frontend
+
+### D-17 Feature folders, server state in TanStack Query, forms in react-hook-form + zod
+- **Decision:** Each feature owns `types.ts`, `api.ts`, `schema.ts` and its components. zod
+  schemas mirror the server rules (NFR-09), but the server stays the authority. Server field errors
+  are mapped back onto the form fields.
+- **Evidence:** `shared/lib/forms.ts`, `useApiMutation.test.tsx`.
+
+### D-18 Double-submit protection in three layers (FR-UI-02)
+- **Decision:**
+  1. `useApiMutation.submit` holds a **synchronous in-flight lock**, so a second click is ignored
+     even before React re-renders.
+  2. The button is disabled and marked `aria-busy` while the request runs.
+  3. One `Idempotency-Key` per payload. The same payload (e.g. a retry after a network error)
+     reuses the key; a changed payload, or the next operation after success, gets a new one.
+- **Why:** Any one layer can fail (a slow render, a dropped response). Together, a double-click can
+  never create two payments.
+- **Evidence:** `useApiMutation.test.tsx` (the double-click sends one request; a retry reuses the key).
+
+### D-19 `datetime-local` is read as Dhaka time with string maths (FR-UI-03)
+- **Decision:** `"2026-12-10T11:30"` becomes `"2026-12-10T11:30:00+06:00"` by string
+  concatenation, never `new Date(localValue)`.
+- **Why:** `new Date` would apply the cashier computer's own time zone.
+- **Evidence:** `shared/lib/dhakaInput.ts` and its tests.
+
+## 10. Testing
+
+### D-20 Integration tests on real PostgreSQL and Redis
+- **Decision:**
+  - Testcontainers starts PostgreSQL 17 and Redis 7 once per run.
+  - Before each test, Respawn empties the database, Redis is flushed, and a settable `TestClock`
+    is reset.
+  - Probe endpoints, registered only in the test host, exercise the shared pipeline.
+- **Why:** Concurrency, constraints and time-zone behaviour are only believable on the real
+  engines.
+- **Rejected:** The library `FakeTimeProvider`, because it cannot move backwards, which day-boundary
+  tests need. The EF in-memory provider, because it has no row locks, constraints or `timestamptz`.
+
+### D-21 Frontend tests mock the network, not the code
+- **Decision:** MSW intercepts `fetch` with `onUnhandledFrame: 'error'`, so a request without a
+  handler is reported as an error. Components are tested through user events.
+
+### D-22 Continuous integration
+- **Decision:** GitHub Actions runs three jobs on every push and pull request:
+  - backend: build plus all tests, including Testcontainers
+  - frontend: typecheck, lint, test, build
+  - Docker: image build
+
+## 11. Trade-offs accepted
+
+- **Sequential integration tests:** they share one API host and database and run one after
+  another. That is simpler and deterministic, but slower than parallel databases per test class.
+- **Probe routes live in the test assembly only.** They are never mapped in the real app.
+
+## 12. What changes in production
+
+_Grows with each phase; finalised in P13._
+
+- Authentication and roles (Admin, Cashier, Branch Manager, Auditor) with branch scoping (EX-01).
+  The branch dropdown would become the user's assigned branch.
+- Secrets from a vault or secret store instead of environment defaults; TLS termination at the edge.
+- Database migrations run as a separate deploy step, not on application start.
+- OpenTelemetry traces and metrics alongside the structured logs; alerting on 5xx rates and
+  receipt-gap checks.
+- Rate limiting on write endpoints; PostgreSQL backups with point-in-time recovery.

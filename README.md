@@ -1,1 +1,147 @@
-# Onnorokom_Student_Fee_and_Due_Ledger
+# Udvash/Unmesh Fee & Due Ledger
+
+[![CI](https://github.com/zunaedsazzad/Onnorokom_Student_Fee_and_Due_Ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/zunaedsazzad/Onnorokom_Student_Fee_and_Due_Ledger/actions/workflows/ci.yml)
+
+A fee and due ledger for a coaching network with many branches. It covers admissions, gap-free
+money receipts, payment reversals, and a daily collection report that never changes after the fact.
+
+| Document | What it holds |
+| --- | --- |
+| [Functional requirements](./Udvash%20Unmesh%20Fee%20%26%20Due%20Ledger%20%E2%80%94%20Functional%20Requirements.md) | FR / BR / NFR IDs used throughout the code, tests and commits |
+| [Implementation plan](./docs/IMPLEMENTATION_PLAN.md) | Phases, data model, API conventions, error codes, progress tracker |
+| [DECISIONS.md](./DECISIONS.md) | Assumptions, trade-offs, what changes in production |
+| [AI_USAGE.md](./AI_USAGE.md) | How AI was used, where it was wrong, how that was caught |
+
+## Stack
+
+| Part | Tech |
+| --- | --- |
+| Backend | C# / .NET 10 (ASP.NET Core minimal APIs), EF Core + Npgsql, FluentValidation, Serilog |
+| Database | PostgreSQL 17, the source of truth for money and receipt serials |
+| Cache | Redis 7: reference-data cache and idempotency fast path. The app stays correct without it |
+| Frontend | React 19 + TypeScript, Vite, React Router, TanStack Query, react-hook-form + zod |
+| Tests | xUnit + Testcontainers (real PostgreSQL and Redis) + Respawn; Vitest + Testing Library + MSW |
+
+## Repository layout
+
+```
+backend/
+  src/
+    FeeLedger.Domain/          Money, fee and Dhaka-time rules. No dependencies.
+    FeeLedger.Application/     Use-case handlers, validators, ports (IAppDbContext, ICacheService, ...).
+    FeeLedger.Infrastructure/  EF Core DbContext + migrations, Redis adapters, DB error translation.
+    FeeLedger.Api/             HTTP host: endpoint modules, problem+json errors, correlation ids.
+  tests/
+    FeeLedger.UnitTests/         Pure rule tests.
+    FeeLedger.IntegrationTests/  The real API against Testcontainers PostgreSQL + Redis.
+frontend/
+  src/
+    app/        Providers, router, layout (branch dropdown in the top bar)
+    features/   One folder per feature: types, API hooks, zod schema, components
+    pages/      Route-level screens
+    shared/     API client, form/table/dialog primitives, money and Dhaka-time helpers
+docs/           Implementation plan
+docker-compose.yml   PostgreSQL + Redis + API + web, started with one command
+```
+
+Backend dependencies point inward only: `Api → Infrastructure → Application → Domain`.
+
+## Prerequisites
+
+- Docker with Compose v2, for the one-command start and for integration tests.
+- For local development: .NET SDK 10.0.115 or newer (see `backend/global.json`) and Node.js 22+.
+
+## Run everything with Docker
+
+```bash
+cp .env.example .env   # optional: change ports or credentials
+docker compose up --build
+```
+
+| What | URL |
+| --- | --- |
+| UI | <http://localhost:5173> |
+| API | <http://localhost:8080> (OpenAPI UI at `/scalar` in Development) |
+| Health | <http://localhost:8080/health> (PostgreSQL + Redis), `/health/live` (process only) |
+
+Migrations run automatically when the API starts. If a port is already taken on your machine, set
+`API_PORT`, `WEB_PORT`, `POSTGRES_PORT` or `REDIS_PORT` in `.env`. Also set `VITE_API_BASE_URL` to
+match `API_PORT`.
+
+## Run locally with hot reload
+
+Start PostgreSQL and Redis:
+
+```bash
+docker compose up -d postgres redis
+```
+
+Start the API on <http://localhost:8080>:
+
+```bash
+cd backend && dotnet run --project src/FeeLedger.Api
+```
+
+Start the UI on <http://localhost:5173>:
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+## Configuration
+
+| Variable | Used by | Default (dev) |
+| --- | --- | --- |
+| `ConnectionStrings__Postgres` | API | `Host=localhost;Port=5432;Database=feeledger;Username=feeledger;Password=feeledger;Gss Encryption Mode=Disable` |
+| `ConnectionStrings__Redis` | API | `localhost:6379` |
+| `Cors__AllowedOrigins__0` | API | `http://localhost:5173` |
+| `Database__MigrateOnStartup` | API | `true` |
+| `Database__SeedDemoData` | API | `true` in Development |
+| `ASPNETCORE_URLS` / `Urls` | API | `http://0.0.0.0:8080` |
+| `VITE_API_BASE_URL` | Frontend (build time) | `http://localhost:8080` |
+
+## Tests
+
+Backend unit and integration tests (Docker must be running):
+
+```bash
+cd backend && dotnet test
+```
+
+Frontend tests:
+
+```bash
+cd frontend && npm test
+```
+
+Other frontend checks: `npm run typecheck`, `npm run lint`, `npm run build`. CI runs all of these,
+plus a Docker image build, on every push.
+
+### How the integration tests work
+
+- One PostgreSQL and one Redis container are shared by the whole test run.
+- Before each test, Respawn empties the database (the schema stays), Redis is flushed, and the API
+  clock (`TimeProvider`) is reset to 10 Dec 2026, 12:00 Dhaka.
+- Tests can move the clock to probe Dhaka day boundaries.
+
+## Database migrations
+
+The `dotnet-ef` tool is pinned in `backend/dotnet-tools.json`.
+
+```bash
+cd backend && dotnet tool restore
+```
+
+```bash
+cd backend && dotnet ef migrations add <Name> --project src/FeeLedger.Infrastructure --startup-project src/FeeLedger.Api --output-dir Persistence/Migrations
+```
+
+## API errors
+
+Every error is RFC 7807 `application/problem+json` with a stable `code`, a plain-language `detail`,
+optional per-field `errors`, and a `traceId` that equals the request's `X-Correlation-Id`. The full
+code list is in the [implementation plan](./docs/IMPLEMENTATION_PLAN.md#34-error-code-catalogue).
+
+## Load test results
+
+To be filled in by phase P11 (FR-LT-01..05).

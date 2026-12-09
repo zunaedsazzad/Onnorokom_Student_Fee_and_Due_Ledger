@@ -114,3 +114,148 @@ input {
 .toast-info {
   background: #344054;
 }
+
+/* ---- Shared primitives ---- */
+.btn {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-secondary {
+  background: #fff;
+  border-color: var(--border);
+  color: inherit;
+}
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+.btn-link {
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  padding: 0;
+}
+.field {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.9rem;
+}
+.field label {
+  font-weight: 600;
+}
+.field input,
+.field select,
+.field textarea {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.field-invalid input,
+.field-invalid select,
+.field-invalid textarea {
+  border-color: var(--danger);
+}
+.field-hint {
+  margin: 0;
+  color: #667085;
+  font-size: 0.875rem;
+}
+.field-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+.dialog {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
+  max-width: 480px;
+  width: 100%;
+}
+.dialog::backdrop {
+  background: rgb(16 24 40 / 45%);
+}
+.dialog-title {
+  margin-top: 0;
+  font-size: 1.2rem;
+}
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.table caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.5rem 0;
+}
+.table-empty {
+  text-align: center;
+  color: #667085;
+}
+.row-clickable {
+  cursor: pointer;
+}
+.row-clickable:hover,
+.row-clickable:focus {
+  background: #f0f7f4;
+  outline: none;
+}
+.sort-button {
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.spinner,
+.empty-state {
+  color: #667085;
+}
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.page-actions {
+  display: flex;
+  gap: 0.5rem;
+}

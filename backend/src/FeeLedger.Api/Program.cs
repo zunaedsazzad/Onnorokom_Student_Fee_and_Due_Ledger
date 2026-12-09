@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using FeeLedger.Api.Endpoints;
 using FeeLedger.Api.Infrastructure;
+using FeeLedger.Api.Infrastructure.Json;
 using FeeLedger.Application;
 using FeeLedger.Infrastructure;
 using FeeLedger.Infrastructure.Persistence;
@@ -24,14 +25,23 @@ try
         .AddApplication()
         .AddInfrastructure(builder.Configuration);
 
+    builder.Services.AddEndpointModules();
+
     builder.Services.ConfigureHttpJsonOptions(options =>
     {
         options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        options.SerializerOptions.Converters.Add(new DhakaDateTimeOffsetConverter());
         options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
 
+    // Binding failures must throw in every environment (not only Development) so they reach the
+    // exception handler and get the same problem+json shape with a code.
+    builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+
+    // traceId = the request's correlation id (X-Correlation-Id), so a user-reported error can be
+    // found in the logs directly.
     builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
-        ctx.ProblemDetails.Extensions.TryAdd("traceId", ctx.HttpContext.TraceIdentifier));
+        ctx.ProblemDetails.Extensions["traceId"] = ctx.HttpContext.TraceIdentifier);
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
     var cors = builder.Configuration.GetSection(FrontendCorsOptions.SectionName).Get<FrontendCorsOptions>() ?? new();

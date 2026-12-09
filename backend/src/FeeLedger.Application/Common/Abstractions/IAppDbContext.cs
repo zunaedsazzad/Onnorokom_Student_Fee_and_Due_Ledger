@@ -1,0 +1,11 @@
+namespace FeeLedger.Application.Common.Abstractions;
+
+/// <summary>
+/// The application's view of the database. Feature phases add <c>DbSet</c> properties here.
+/// Row locks and receipt-counter SQL are deliberately not exposed: they live behind dedicated
+/// ports in Infrastructure so the locking rules sit in exactly one place.
+/// </summary>
+public interface IAppDbContext
+{
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+}

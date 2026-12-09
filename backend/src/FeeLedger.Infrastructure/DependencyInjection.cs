@@ -1,4 +1,5 @@
 using FeeLedger.Application.Common.Abstractions;
+using FeeLedger.Application.Common.Errors;
 using FeeLedger.Infrastructure.Caching;
 using FeeLedger.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +29,9 @@ public static class DependencyInjection
             // and blind retries there would need an execution strategy around every unit of work.
             .UseNpgsql(postgres, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history"))
             .UseSnakeCaseNamingConvention());
+        services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<FeeLedgerDbContext>());
+        services.AddScoped<ITransactionRunner, EfTransactionRunner>();
+        services.AddSingleton<IExceptionTranslator, PostgresExceptionTranslator>();
 
         // AbortOnConnectFail=false: the API starts and serves requests even when Redis is down.
         var redisOptions = ConfigurationOptions.Parse(redis);

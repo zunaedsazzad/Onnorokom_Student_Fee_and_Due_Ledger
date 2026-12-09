@@ -1,5 +1,44 @@
 # AI usage
 
-| Part | Tool | What it did | Where it was wrong / how it was caught |
+<!-- Draft written by Claude at the end of each phase. Review and edit it in your own words: this file is your statement. -->
+
+## Tools
+
+- **Claude Code** (model: Claude Opus 5.5) in the Claude desktop app. It was used for scaffolding,
+  planning, implementation, tests and documentation drafts.
+
+## How I worked
+
+- I wrote the functional requirements document first. I then prompted the AI one phase at a time
+  from [the implementation plan](./docs/IMPLEMENTATION_PLAN.md).
+- Every change had to pass the same gates before it was accepted: a build with warnings as errors,
+  unit tests, integration tests against real PostgreSQL and Redis, and the frontend
+  typecheck/lint/tests/build.
+- I reviewed the diffs and decided what was committed.
+
+## Where AI was used, and where it was wrong
+
+| Area | What the AI did | Where it was wrong | How it was caught |
 | --- | --- | --- | --- |
-| Project scaffold | Claude Code | Generated the backend solution layout, cross-cutting API plumbing, frontend shell, Docker setup | _fill in_ |
+| Scaffold | Solution layout, API plumbing (errors, correlation ids, health), frontend shell, Docker setup | Picked EF Core 11 / Npgsql 11 packages, which need .NET 11, for a .NET 10 SDK | Checked package target frameworks before restoring; pinned to 10.x |
+| Scaffold | — | Mixed EF Core patch versions (10.0.15 vs 10.0.16) | MSB3277 build warnings; fixed with central transitive pinning |
+| Scaffold | — | A Dockerfile `HEALTHCHECK` that would have started a second copy of the API | Self-review before running; removed |
+| Scaffold | — | Blamed a hanging `dotnet restore` in Docker on IPv6 | A `curl` test from a container showed that the machine's Docker bridge has no outbound traffic at all; the change was reverted |
+| Scaffold | — | Obsolete Testcontainers constructor; a class name that breaks analyzer rule CA1711 | Warnings-as-errors build |
+| Scaffold | — | `eslint-disable` comments in an oxlint project (they do nothing) | Lint output still showed the warnings; replaced with oxlint directives |
+| Scaffold | — | Npgsql Kerberos (`libgssapi_krb5`) error noise in container logs | Read the container logs during the compose smoke test; disabled GSS in the connection strings |
+| Plan | Phased plan, data model, error catalogue, test strategy, this documentation protocol | — | Reviewed by me before starting P0 |
+| P0 foundation | Validation filter, DB error translation, Dhaka JSON times, test infrastructure, frontend primitives, CI | Database reset (Respawn) crashed on a schema with no tables yet | First integration test run; reset now waits until tables exist |
+| P0 foundation | — | Used the library `FakeTimeProvider`, which cannot move backwards in time | Failing integration test; replaced with a small settable `TestClock` |
+| P0 foundation | — | The error body's `traceId` was the internal activity id, not the correlation id the user sees (`TryAdd` lost to the framework default) | Integration test `Unexpected_errors_hide_internals_and_carry_the_correlation_id` |
+| P0 foundation | — | Used MSW's old option name `onUnhandledRequest` (renamed to `onUnhandledFrame` in MSW 3), so unmocked requests were only warnings | `tsc` typecheck error; confirmed afterwards with a throwaway test |
+| P0 foundation | — | A CI step name containing `:` made the workflow YAML invalid | YAML parse check before committing |
+
+## Prompt log
+
+1. **10 Dec:** "Follow the md file for the whole project functional requirements and set up the
+   project with a production-grade architecture." The result was the scaffold.
+2. **10 Dec:** "Generate a detailed plan for implementing the features one by one, including
+   updating AI_USAGE and DECISIONS." The result was `docs/IMPLEMENTATION_PLAN.md`.
+3. **10 Dec:** "Start P0." The result was the feature foundation: shared backend pipeline, test
+   infrastructure, frontend primitives, CI, and the restored README.

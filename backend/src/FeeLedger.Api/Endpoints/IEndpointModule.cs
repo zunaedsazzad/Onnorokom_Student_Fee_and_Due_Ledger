@@ -1,10 +1,9 @@
-using System.Reflection;
-
 namespace FeeLedger.Api.Endpoints;
 
 /// <summary>
 /// A feature's HTTP surface (one per module: branches, programs, students, payments, collections...).
-/// Modules are discovered by reflection so adding a feature never touches <c>Program.cs</c>.
+/// Modules in this assembly are registered automatically, so adding a feature never touches
+/// <c>Program.cs</c>; tests can register extra probe modules through DI.
 /// </summary>
 internal interface IEndpointModule
 {
@@ -13,13 +12,22 @@ internal interface IEndpointModule
 
 internal static class EndpointModuleExtensions
 {
-    public static IEndpointRouteBuilder MapEndpointModules(this IEndpointRouteBuilder app)
+    public static IServiceCollection AddEndpointModules(this IServiceCollection services)
     {
-        var modules = Assembly.GetExecutingAssembly().GetTypes()
-            .Where(t => t is { IsAbstract: false, IsInterface: false } && typeof(IEndpointModule).IsAssignableFrom(t))
-            .Select(t => (IEndpointModule)Activator.CreateInstance(t)!);
+        var modules = typeof(IEndpointModule).Assembly.GetTypes()
+            .Where(t => t is { IsAbstract: false, IsInterface: false } && typeof(IEndpointModule).IsAssignableFrom(t));
 
         foreach (var module in modules)
+        {
+            services.AddSingleton(typeof(IEndpointModule), module);
+        }
+
+        return services;
+    }
+
+    public static IEndpointRouteBuilder MapEndpointModules(this IEndpointRouteBuilder app)
+    {
+        foreach (var module in app.ServiceProvider.GetServices<IEndpointModule>())
         {
             module.MapEndpoints(app);
         }

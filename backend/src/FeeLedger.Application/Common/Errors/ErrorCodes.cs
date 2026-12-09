@@ -1,12 +1,43 @@
 namespace FeeLedger.Application.Common.Errors;
 
-/// <summary>Stable machine-readable error codes returned in the problem+json <c>code</c> field.</summary>
+/// <summary>
+/// Stable machine-readable error codes returned in the problem+json <c>code</c> field.
+/// The catalogue is documented in docs/IMPLEMENTATION_PLAN.md §3.4.
+/// </summary>
 public static class ErrorCodes
 {
+    // 400
     public const string ValidationFailed = "VALIDATION_FAILED";
     public const string BadRequest = "BAD_REQUEST";
+    public const string IdempotencyKeyRequired = "IDEMPOTENCY_KEY_REQUIRED";
+    public const string ReceivedAtInFuture = "RECEIVED_AT_IN_FUTURE";
+    public const string InvalidDate = "INVALID_DATE";
+
+    // 404
     public const string NotFound = "NOT_FOUND";
+    public const string BranchNotFound = "BRANCH_NOT_FOUND";
+    public const string ProgramNotFound = "PROGRAM_NOT_FOUND";
+    public const string CourseNotFound = "COURSE_NOT_FOUND";
+    public const string StudentNotFound = "STUDENT_NOT_FOUND";
+    public const string PaymentNotFound = "PAYMENT_NOT_FOUND";
+
+    // 409
     public const string Conflict = "CONFLICT";
+    public const string ConcurrentUpdate = "CONCURRENT_UPDATE";
+    public const string BranchNameTaken = "BRANCH_NAME_TAKEN";
+    public const string BranchCodeTaken = "BRANCH_CODE_TAKEN";
+    public const string ProgramNameTaken = "PROGRAM_NAME_TAKEN";
+    public const string PaymentAlreadyReversed = "PAYMENT_ALREADY_REVERSED";
+
+    // 422
     public const string BusinessRuleViolated = "BUSINESS_RULE_VIOLATED";
+    public const string ReferenceNotFound = "REFERENCE_NOT_FOUND";
+    public const string CourseNotInProgram = "COURSE_NOT_IN_PROGRAM";
+    public const string AmountExceedsDue = "AMOUNT_EXCEEDS_DUE";
+    public const string ReceivedAtTooOld = "RECEIVED_AT_TOO_OLD";
+    public const string IdempotencyKeyReused = "IDEMPOTENCY_KEY_REUSED";
+    public const string ReceiptSeriesExhausted = "RECEIPT_SERIES_EXHAUSTED";
+
+    // 500
     public const string InternalError = "INTERNAL_ERROR";
 }
