@@ -259,3 +259,32 @@ input {
   display: flex;
   gap: 0.5rem;
 }
+
+/* Forms laid out in one row that wraps on narrow screens (Setup). */
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.inline-form .field {
+  margin-bottom: 0;
+}
+
+.inline-form > .btn {
+  margin-top: 1.6rem;
+}
+
+.inline-form > .field-error {
+  flex-basis: 100%;
+}
+
+.input-code {
+  width: 5rem;
+}
+
+.mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}

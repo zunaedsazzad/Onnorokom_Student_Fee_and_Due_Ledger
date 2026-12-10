@@ -1,8 +1,17 @@
+import { BranchTable } from '@/features/branches/components/BranchTable'
+import { CreateBranchForm } from '@/features/branches/components/CreateBranchForm'
+import { PageHeader } from '@/shared/ui/feedback'
+
+/** Branches, programs and course fees (FR-BR, FR-PG). Programs arrive in P2. */
 export function SetupPage() {
   return (
-    <section>
-      <h1>Setup</h1>
-      <p className="hint">Branches, programs and course fees will be managed here.</p>
-    </section>
+    <>
+      <PageHeader title="Setup" />
+      <section className="panel" aria-labelledby="branches-heading">
+        <h2 id="branches-heading">Branches</h2>
+        <CreateBranchForm />
+        <BranchTable />
+      </section>
+    </>
   )
 }

@@ -89,6 +89,16 @@ alternatives considered), and **Evidence** (the code or test that proves it).
   canonical form.
 - **Evidence:** `Domain/Students/MobileNumber.cs`, `MobileNumberTests`.
 
+### D-24 Branch names are unique ignoring case and extra spaces (FR-BR-02)
+- **Decision:** The name is trimmed and inner whitespace collapsed before saving, so `" Mirpur  DOHS"`
+  is stored as `"Mirpur DOHS"`. A unique index on `lower(name)` makes `MIRPUR` a duplicate of
+  `Mirpur`. It is an expression index created with raw SQL in the migration, because EF Core
+  cannot model one. Names are 1–100 characters.
+- **Why:** Two branches that differ only in case or spacing would be indistinguishable in the
+  dropdown and on receipts.
+- **Evidence:** `Domain/Branches/Branch.cs`, `*_AddBranches.cs`,
+  `BranchTests.Duplicate_name_ignoring_case_and_spaces_is_409_on_the_name_field`.
+
 ## 4. Receipts, locking and concurrency
 
 ### D-10 Explicit transactions; no automatic retries
@@ -108,6 +118,21 @@ alternatives considered), and **Evidence** (the code or test that proves it).
 - **Why:** Handlers pre-check to give friendly messages, but two cashiers can race past a
   pre-check. The constraint then decides, and the client still gets a clean 4xx instead of a 500.
 - **Evidence:** `PostgresExceptionTranslator.cs`, `ErrorPipelineTests.Database_unique_violation_becomes_409`.
+
+### D-23 Receipt format and branch code range (requirements-doc decision "Receipt format")
+- **Decision:**
+  - A receipt number is the 3-digit branch code followed by a 7-digit serial: `0010000042`.
+  - Branch codes are `001`–`999`. In the API the code is a **3-character string**, so leading
+    zeros survive; in the database it is a `smallint` with `CHECK (code BETWEEN 1 AND 999)`.
+  - Each branch gets a `branch_receipt_counters` row (`last_serial = 0`) **in the same insert** as
+    the branch, so the first payment never has to create it under contention.
+  - `last_serial` has `CHECK (last_serial BETWEEN 0 AND 9999999)`.
+- **Why:** Fixed width keeps receipts sortable and easy to read out over the phone. The limit is
+  999 branches × 9,999,999 receipts per branch, far beyond this business. `000` is rejected so a
+  receipt never starts with three zeros.
+- **Rejected:** A numeric `code` in JSON. `1` and `001` would both be accepted and the zeros lost.
+- **Evidence:** `Domain/Branches/BranchCode.cs`, `BranchReceiptCounter.cs`,
+  `BranchTests.Invalid_code_is_a_field_error`, `BranchTests.Receipt_counter_row_is_created_with_the_branch`.
 
 ## 5. Idempotency
 
@@ -150,6 +175,15 @@ _Recorded with P6 (payments). The planned design is in the implementation plan, 
   logs from the id the user sees.
 - **Evidence:** `GlobalExceptionHandler.cs`, `ErrorPipelineTests`.
 
+### D-25 A duplicate names the field it collides on
+- **Decision:** A 409 for a duplicate (for example `BRANCH_CODE_TAKEN`) carries `errors` with the
+  clashing field, just like a 400. The pre-check and the database-constraint backstop return the
+  same code and field.
+- **Why:** The form shows "Branch code 001 is already used" next to the Code input, with no
+  per-error mapping in the UI.
+- **Evidence:** `ConflictException.ForField`, `ConstraintErrors.cs`,
+  `BranchTests.Racing_duplicates_give_one_201_and_one_clean_409`, `BranchSetup.test.tsx`.
+
 ### D-15 Paging clamps instead of rejecting
 - **Decision:** `page` below 1 becomes 1. `size` is clamped to 1–100 (default 20, FR-SL-04).
 - **Why:** A stale or hand-edited link should still show a page, not an error.
@@ -165,6 +199,22 @@ _Recorded with P6 (payments). The planned design is in the implementation plan, 
 - **Why:** Redis is never the source of truth for money or receipts (NFR-05). Losing it may make
   the app slower, never wrong.
 - **Evidence:** `Infrastructure/Caching/RedisCacheService.cs`, `Infrastructure/DependencyInjection.cs`.
+
+### D-26 What Redis caches, keys and TTLs (requirements-doc decision "Redis contents")
+- **Decision:**
+
+  | Key | Holds | TTL | Invalidated |
+  | --- | --- | --- | --- |
+  | `branches:all` | `GET /branches` | 10 min | after a branch insert commits |
+
+  Later phases add `programs:all` and the idempotency responses. Keys live in `CacheKeys.cs`.
+- **Why:** The branch list is read on every page load (the top dropdown) and almost never changes.
+  Deleting the key **after** commit means the next read sees the new branch.
+- **Trade-off:** A read that started before the commit can re-cache the old list just after the
+  delete. The 10-minute TTL bounds that window. A versioned key would remove it; for a list that
+  changes a few times a year that was not worth the extra moving part.
+- **Evidence:** `ListBranchesHandler`, `BranchTests.New_branch_is_listed_immediately_even_after_the_list_was_cached`,
+  `BranchTests.List_is_served_from_the_cache`.
 
 ## 9. Frontend
 

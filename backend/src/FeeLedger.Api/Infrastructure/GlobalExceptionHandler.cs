@@ -61,7 +61,7 @@ internal sealed class GlobalExceptionHandler(
                 "One or more fields are invalid.", ToErrorDictionary(ve)),
             BadRequestException e => (StatusCodes.Status400BadRequest, e.Code, "Bad request", e.Message, e.Errors),
             NotFoundException e => (StatusCodes.Status404NotFound, e.Code, "Not found", e.Message, null),
-            ConflictException e => (StatusCodes.Status409Conflict, e.Code, "Conflict", e.Message, null),
+            ConflictException e => (StatusCodes.Status409Conflict, e.Code, "Conflict", e.Message, e.Errors),
             BusinessRuleException e => (StatusCodes.Status422UnprocessableEntity, e.Code, "Business rule violated", e.Message, e.Errors),
             DomainException e => (StatusCodes.Status422UnprocessableEntity, e.Code, "Business rule violated", e.Message, null),
             // Syntax errors: System.Text.Json wraps the reader's JsonException inside its own.

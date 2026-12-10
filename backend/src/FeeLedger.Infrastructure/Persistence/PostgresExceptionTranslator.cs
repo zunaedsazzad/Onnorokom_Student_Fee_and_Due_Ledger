@@ -22,7 +22,9 @@ internal sealed class PostgresExceptionTranslator : IExceptionTranslator
         return pg.SqlState switch
         {
             PostgresErrorCodes.UniqueViolation => isMapped
-                ? new ConflictException(mapped.Message, mapped.Code)
+                ? mapped.Field is null
+                    ? new ConflictException(mapped.Message, mapped.Code)
+                    : ConflictException.ForField(mapped.Field, mapped.Message, mapped.Code)
                 : new ConflictException("This record already exists.", ErrorCodes.Conflict),
             PostgresErrorCodes.CheckViolation => isMapped
                 ? new BusinessRuleException(mapped.Message, mapped.Code)

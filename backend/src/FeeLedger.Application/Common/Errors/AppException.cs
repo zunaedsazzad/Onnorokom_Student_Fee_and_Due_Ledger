@@ -27,9 +27,16 @@ public sealed class BadRequestException(string message, string code = ErrorCodes
 public sealed class NotFoundException(string message, string code = ErrorCodes.NotFound)
     : AppException(code, message);
 
-/// <summary>409 — the request conflicts with current state (duplicate, already reversed, ...).</summary>
-public sealed class ConflictException(string message, string code = ErrorCodes.Conflict)
-    : AppException(code, message);
+/// <summary>
+/// 409 — the request conflicts with current state (duplicate, already reversed, ...). A duplicate
+/// can name the field it collides on, so the UI shows the message next to that input.
+/// </summary>
+public sealed class ConflictException(string message, string code = ErrorCodes.Conflict,
+    IReadOnlyDictionary<string, string[]>? errors = null) : AppException(code, message, errors)
+{
+    public static ConflictException ForField(string field, string message, string code) =>
+        new(message, code, new Dictionary<string, string[]>(StringComparer.Ordinal) { [field] = [message] });
+}
 
 /// <summary>422 — well-formed request that breaks a business rule (e.g. amount exceeds due).</summary>
 public sealed class BusinessRuleException(string message, string code = ErrorCodes.BusinessRuleViolated,

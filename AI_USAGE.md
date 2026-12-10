@@ -33,6 +33,7 @@
 | P0 foundation | — | The error body's `traceId` was the internal activity id, not the correlation id the user sees (`TryAdd` lost to the framework default) | Integration test `Unexpected_errors_hide_internals_and_carry_the_correlation_id` |
 | P0 foundation | — | Used MSW's old option name `onUnhandledRequest` (renamed to `onUnhandledFrame` in MSW 3), so unmocked requests were only warnings | `tsc` typecheck error; confirmed afterwards with a throwaway test |
 | P0 foundation | — | A CI step name containing `:` made the workflow YAML invalid | YAML parse check before committing |
+| P1 branches | Branch create/list/get, receipt counter row, cached list, Setup screen form and table | Wrote the case-insensitive duplicate check with `ToLowerInvariant()`, which EF Core cannot translate to SQL, so every create returned 500 | 10 of the new integration tests failed; the server log showed the translation error; switched to `ToLower()` (maps to `lower(name)`, the indexed expression) |
 
 ## Prompt log
 
@@ -42,3 +43,5 @@
    updating AI_USAGE and DECISIONS." The result was `docs/IMPLEMENTATION_PLAN.md`.
 3. **10 Dec:** "Start P0." The result was the feature foundation: shared backend pipeline, test
    infrastructure, frontend primitives, CI, and the restored README.
+4. **10 Dec:** "Start P1." The result was branch setup: `POST/GET /branches`, unique name and code
+   with clean 409s, a receipt counter per branch, the cached list, and the Setup screen.

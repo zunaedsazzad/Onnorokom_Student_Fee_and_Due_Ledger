@@ -1,19 +1,24 @@
 using FeeLedger.Application.Common.Errors;
+using FeeLedger.Infrastructure.Persistence.Configurations;
 
 namespace FeeLedger.Infrastructure.Persistence;
 
 /// <summary>
 /// Maps named database constraints to client-facing errors. Handlers pre-check for friendly
-/// messages; these constraints are the race-safe backstop and must give the same answer.
+/// messages; these constraints are the race-safe backstop and must give the same code.
 /// Feature phases add an entry next to each unique/check constraint they create.
 /// </summary>
 internal static class ConstraintErrors
 {
-    private static readonly Dictionary<string, (string Code, string Message)> Map = new(StringComparer.Ordinal)
+    internal readonly record struct ConstraintError(string Code, string Message, string? Field = null);
+
+    private static readonly Dictionary<string, ConstraintError> Map = new(StringComparer.Ordinal)
     {
+        [BranchConfiguration.NameUniqueIndex] = new(ErrorCodes.BranchNameTaken, "A branch with this name already exists.", "name"),
+        [BranchConfiguration.CodeUniqueIndex] = new(ErrorCodes.BranchCodeTaken, "Another branch already uses this code.", "code"),
     };
 
-    public static bool TryGet(string? constraintName, out (string Code, string Message) error)
+    public static bool TryGet(string? constraintName, out ConstraintError error)
     {
         if (constraintName is not null && Map.TryGetValue(constraintName, out error))
         {

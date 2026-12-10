@@ -1,4 +1,5 @@
 using FeeLedger.Application.Common.Abstractions;
+using FeeLedger.Domain.Branches;
 using Microsoft.EntityFrameworkCore;
 
 namespace FeeLedger.Infrastructure.Persistence;
@@ -9,6 +10,8 @@ namespace FeeLedger.Infrastructure.Persistence;
 /// </summary>
 public sealed class FeeLedgerDbContext(DbContextOptions<FeeLedgerDbContext> options) : DbContext(options), IAppDbContext
 {
+    public DbSet<Branch> Branches => Set<Branch>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);

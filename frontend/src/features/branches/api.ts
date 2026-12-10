@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { http } from '@/shared/api/httpClient'
-import type { Branch } from './types'
+import type { Branch, CreateBranchInput } from './types'
 
 export const branchKeys = {
   all: ['branches'] as const,
@@ -13,3 +13,5 @@ export function useBranches() {
     staleTime: 5 * 60_000,
   })
 }
+
+export const createBranch = (input: CreateBranchInput) => http.post<Branch>('/branches', input)
