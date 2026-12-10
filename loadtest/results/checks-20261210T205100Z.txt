@@ -1,0 +1,23 @@
+### Receipt series per branch
+ branch | payments | max_serial | counter | distinct_serials |  result  
+--------+----------+------------+---------+------------------+----------
+    101 |      631 |        631 |     631 |              631 | gap-free
+    102 |      631 |        631 |     631 |              631 | gap-free
+    103 |      620 |        620 |     620 |              620 | gap-free
+
+### Invariants
+                            check                             | violations 
+--------------------------------------------------------------+------------
+ branches with a receipt gap or duplicate                     |          0
+ receipt numbers not branch code + serial                     |          0
+ duplicate receipt numbers                                    |          0
+ students with paid > payable or paid < 0                     |          0
+ students whose paid_amount differs from payments - reversals |          0
+ payments with more than one reversal                         |          0
+ idempotency keys used twice                                  |          0
+
+### Totals
+ students | payments | reversals | total_paid 
+----------+----------+-----------+------------
+      301 |     1882 |        21 |     198100
+

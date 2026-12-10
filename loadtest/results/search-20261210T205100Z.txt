@@ -1,0 +1,70 @@
+Timing is off.
+INSERT 0 100000
+ANALYZE
+### Students now
+ students 
+----------
+   100301
+
+### Plan for the name search (q=rahim), first page of 20
+                                                       QUERY PLAN                                                       
+------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=10.519..10.523 rows=20 loops=1)
+   Buffers: shared hit=2385
+   ->  Sort (actual time=10.518..10.521 rows=20 loops=1)
+         Sort Key: s.name, s.id
+         Sort Method: top-N heapsort  Memory: 34kB
+         Buffers: shared hit=2385
+         ->  Hash Join (actual time=1.968..7.772 rows=10000 loops=1)
+               Hash Cond: (s.admission_branch_id = b.id)
+               Buffers: shared hit=2385
+               ->  Hash Join (actual time=1.957..6.869 rows=10000 loops=1)
+                     Hash Cond: (s.program_id = p.id)
+                     Buffers: shared hit=2384
+                     ->  Bitmap Heap Scan on students s (actual time=1.944..5.492 rows=10000 loops=1)
+                           Recheck Cond: (lower((name)::text) ~~ '%rahim%'::text)
+                           Heap Blocks: exact=2129
+                           Buffers: shared hit=2383
+                           ->  Bitmap Index Scan on ix_students_name_trgm (actual time=1.766..1.766 rows=10000 loops=1)
+                                 Index Cond: (lower((name)::text) ~~ '%rahim%'::text)
+                                 Buffers: shared hit=254
+                     ->  Hash (actual time=0.005..0.006 rows=2 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on programs p (actual time=0.001..0.002 rows=2 loops=1)
+                                 Buffers: shared hit=1
+               ->  Hash (actual time=0.009..0.009 rows=3 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on branches b (actual time=0.003..0.003 rows=3 loops=1)
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=56
+ Planning Time: 0.326 ms
+ Execution Time: 10.621 ms
+
+### Plan for the matching count
+                                              QUERY PLAN                                              
+------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=5.553..5.554 rows=1 loops=1)
+   ->  Bitmap Heap Scan on students s (actual time=1.996..5.326 rows=10000 loops=1)
+         Recheck Cond: (lower((name)::text) ~~ '%rahim%'::text)
+         Heap Blocks: exact=2129
+         ->  Bitmap Index Scan on ix_students_name_trgm (actual time=1.819..1.820 rows=10000 loops=1)
+               Index Cond: (lower((name)::text) ~~ '%rahim%'::text)
+ Planning Time: 0.078 ms
+ Execution Time: 5.592 ms
+
+### Plan for a mobile search (q=0170000)
+                                               QUERY PLAN                                               
+--------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=6.446..6.447 rows=1 loops=1)
+   ->  Bitmap Heap Scan on students s (actual time=4.064..6.406 rows=1428 loops=1)
+         Recheck Cond: ((mobile)::text ~~ '%0170000%'::text)
+         Rows Removed by Index Recheck: 12867
+         Heap Blocks: exact=2131
+         ->  Bitmap Index Scan on ix_students_mobile_trgm (actual time=3.881..3.881 rows=14295 loops=1)
+               Index Cond: ((mobile)::text ~~ '%0170000%'::text)
+ Planning Time: 0.121 ms
+ Execution Time: 6.484 ms
+

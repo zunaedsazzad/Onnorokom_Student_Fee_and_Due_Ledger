@@ -586,10 +586,14 @@ alternatives considered), and **Evidence** (the code or test that proves it).
 - **Decision:** `DemoSeeder` runs after migrations when `Database__SeedDemoData=true` and the
   database has no branches. Each request is validated by the same FluentValidation validator as the
   endpoint, then passed to the same handler, with fixed idempotency keys.
-  - Payments are dated yesterday (office hours) and today (minutes before start-up), the furthest
-    back BR-14 allows, so there is no backdoor around the backdating rule.
-  - Two of yesterday's payments are reversed today, one at another branch, so the collection
-    report shows both cases from D-49.
+  - It replays **14 days** of history (8 branches, 5 programs, 3 fee changes, ~100 students, ~150
+    payments, ~10 reversals) in time order. Each handler gets a clock set to that event's moment, so
+    every rule is checked as it was on that day: fee snapshots, series, paid ≤ payable, and the
+    today-or-yesterday backdating rule (a few payments are entered the next morning with
+    yesterday's received time). Nothing is dated after start-up.
+  - Today's office hours are squeezed into the part of today that has passed, so a seed at 3 AM
+    still gives today's collection report data.
+  - It uses a fixed random seed, so the same start time always gives the same data.
   - A failed seed (for example two instances starting together) is logged as a warning; the API
     still starts.
 - **Why:** Seed rows written straight to tables would skip fee snapshots, registration and receipt
@@ -738,6 +742,29 @@ alternatives considered), and **Evidence** (the code or test that proves it).
   - backend: build plus all tests, including Testcontainers
   - frontend: typecheck, lint, test, build
   - Docker: image build
+
+### D-57 Load test: two instances, five scenarios at once, then SQL checks (FR-LT-01..05, NFR-01..04, NFR-06)
+- **Setup:** `loadtest/run.sh` starts its own stack: two API instances (Production mode, server time
+  zone New York, 40 database connections each) behind nginx round-robin, PostgreSQL on tmpfs,
+  Redis, and k6 0.54 on the same Docker network. It waits until **each** instance answers before
+  sending traffic, runs k6, runs `checks.sql`, adds 100k students and times search, writes
+  `loadtest/results/<run>.md`, and removes the stack.
+- **Scenarios, all at the same time:** 10 payments/s for 3 minutes across 3 branches and 300
+  students (600/min against the 500/min target); 50 VUs paying one student until the due is used
+  up; ~20% failing requests (over-due, `1500.5`, future `receivedAt`, unknown student) mixed into the
+  same branches; one key sent 5x at once (30 times); 10 reversals of one payment at once (21 times).
+  k6 checks every answer, not only the status.
+- **Pass criteria:** p95 under 300 ms for the throughput scenario; no 5xx anywhere; every check
+  passes; and every `checks.sql` violation count is 0: receipt series gap-free per branch (count =
+  max serial = counter), receipt numbers match code + serial, `paid_amount` equals payments minus
+  reversals and never exceeds payable, at most one reversal per payment.
+- **nginx retries a POST on the other instance only if it could not connect.** This is safe because
+  every payment and reversal carries an idempotency key (D-42); the request cannot be applied twice.
+- **Not measured:** separate machines (everything shares one laptop CPU, so latency includes k6 and
+  PostgreSQL competing for it), long soak runs, Redis failure during load (covered by
+  `PaymentConcurrencyTests`), and the UI. The hot-student scenario is deliberately contended (50
+  requests queue on one row lock), so its latency is reported but not held to the 300 ms target.
+- **Evidence:** `loadtest/results/` and the README "Load test results" section.
 
 ## 11. Trade-offs accepted
 

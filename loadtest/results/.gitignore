@@ -1,0 +1,2 @@
+# Raw k6 output is large; keep the per-run markdown reports.
+*.json

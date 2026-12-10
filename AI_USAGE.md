@@ -48,6 +48,10 @@
 | P8 daily collection report | Report endpoint by branch and Dhaka day, reversals under the original branch, CSV with BOM and formula guard, report screen with print and CSV link | Wrote the frontend tests expecting `Friday 11 December 2026` and `-৳ 2,000`; `Intl` in en-GB writes `Friday, 11 December 2026`, and the money formatter put the minus after the taka sign (`৳ -2,000`), which reads badly | The tests failed; fixed the date expectations, and reversals now render as `−৳ 2,000` in red |
 | P9 hardening and demo seed | Demo seed through the real handlers, request size limit, API and nginx security headers, browser UI audit, README API table | When asked how to run the project (after P6), I said the API loads demo data in Development. Only the setting existed; nothing used it | Found when starting P9; the seed now exists, and the README says exactly what it creates |
 | P9 hardening and demo seed | — | The UI audit found two of my own earlier bugs: negative net cash rendered as `৳ -17,900` (P8), and the P6 "Receipt … issued" line stayed visible after that payment was reversed (P7) | Real-browser audit on seeded data; both fixed, each with a test that fails without the fix |
+| P10 branch due report | Due report endpoint (now and as-of), shared date parsing, Due report screen | — | — |
+| P11 load test | Two-instance stack behind nginx, k6 with five simultaneous scenarios, SQL integrity checks, 100k-student search timing, one-command runner | The first k6 runs failed on my harness, not the app: `__ITER` does not exist in k6's setup, the k6 container could not write the results folder, and my readiness probe hit nginx before either API listened, so nginx marked both instances down and 17 payments got 502 | Read the k6, nginx and API logs (the API logged no error; the integrity checks were clean even then); fixed the script, ran k6 as the host user, probed each instance directly before load, and let nginx retry a connect failure on the other instance |
+| P11 load test | — | My first mobile-search pattern for the 100k check matched no synthetic student, so its timing proved little | Noticed in the plan output (`rows=0`); switched to a pattern that matches thousands and reran |
+| Richer demo seed | Two weeks of Udvash/Unmesh history through the real handlers at past clock times | My first version counted planned students, not admitted ones (the test caught it). A seed run at 3 AM left today empty because events only fell between 09:00 and 18:00. And I mixed Bangla first names with English surnames | Counted real admissions; squeezed today's hours into the time already passed; kept each name in one script. Checked with `checks.sql` and the screens on a throwaway stack |
 
 ## Prompt log
 
@@ -93,3 +97,10 @@
     payments from any branch, an as-of mode based on received time, and the Due report screen whose
     rows open the filtered student list. No AI mistakes surfaced in this phase; every test passed
     on its first run.
+15. **11 Dec:** "Start P11", then "Yes, pull and run" (permission to download the k6 image). The
+    result was `loadtest/`: two API instances behind nginx, five simultaneous k6 scenarios, SQL
+    integrity checks and a 100k-student search check, with results in the README: 600 payments/min
+    at p95 30 ms, no server errors, gap-free receipts and 0 integrity violations.
+16. **11 Dec:** "add some dummy data for udvash unmesh coaching in the database for everyfield as
+    seed data so that i can start the testing of ui and features". The demo seed became two weeks
+    of history across 8 branches and 5 programs, with every case the screens show.

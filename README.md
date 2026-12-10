@@ -71,12 +71,26 @@ match `API_PORT`.
 
 ### Demo data
 
-In Development (the Docker default) the API fills an **empty** database with demo data on start:
+In Development (the Docker default) the API fills an **empty** database with two weeks of
+Udvash/Unmesh history, replayed day by day up to the moment it starts:
 
-- Branches 001 Farmgate, 002 Mirpur and 003 Chattogram GEC.
-- *HSC 2027 Academic* and *Medical Admission 2027* with their courses.
-- 20 students with mixed discounts, 21 payments yesterday and today across the branches, and two
-  reversals made today. Both days have a collection report.
+- **8 branches:** 001 Farmgate, 002 Mirpur, 003 Dhanmondi, 004 Uttara, 005 Chattogram GEC,
+  006 Rajshahi, 007 Sylhet, 008 Khulna.
+- **5 programs** with their courses: Udvash SSC 2027 Academic, Udvash HSC 2027 Academic, Unmesh
+  Medical Admission 2027, Udvash Engineering Admission 2027, Udvash Varsity Ka Unit 2027.
+- **3 course fee changes** mid-way, so students admitted before them keep the old fee (see a
+  course's fee history).
+- **About 100 students** with these cases:
+  - discounts from 0 to 50%, plus one full scholarship;
+  - some names in Bangla;
+  - siblings sharing a mobile (the warning);
+  - some never paid, some partly paid, some fully paid.
+- **About 150 payments** on every day of the fortnight, today included (even before office hours):
+  - most at the admission branch, some at another;
+  - a few entered the next morning with yesterday's received time.
+- **About 10 reversals** a few hours to three days after the payment, some made at another branch.
+
+Every day has a collection report, and every branch has a due report.
 
 The seed goes through the same validators and handlers as the API, so every rule applies. It never
 runs over existing data. To start fresh, run `docker compose down -v` (this deletes the database
@@ -232,4 +246,65 @@ code list is in the [implementation plan](./docs/IMPLEMENTATION_PLAN.md#34-error
 
 ## Load test results
 
-To be filled in by phase P11 (FR-LT-01..05).
+One command runs it (needs Docker; pulls the `grafana/k6:0.54.0` image on first use):
+
+```bash
+./loadtest/run.sh
+```
+
+It starts its own stack (two API instances behind nginx, PostgreSQL, Redis, k6), runs five
+scenarios **at the same time** for 3 minutes, checks the database, times search at 100k students,
+writes `loadtest/results/<run>.md` and removes the stack. Method and limits: DECISIONS D-57.
+
+**Run `20261210T205100Z`** ([full report](./loadtest/results/20261210T205100Z.md))
+
+- **Machine:** Intel i5-1235U laptop (12 threads), 15 GB RAM, Linux, Docker 29. Everything,
+  including k6, on this one machine.
+- **Instances:** 2 API instances behind nginx round-robin. They served 1,573 and 1,568 requests;
+  0 server errors.
+- **Throughput:** 10 payments/s (600/min, target 500/min) for 3 minutes, with the other four
+  scenarios running alongside.
+
+| Scenario | Requests | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| Payments across 3 branches, 300 students | 1,801 | 14 ms | **30 ms** (target < 300) | 34 ms |
+| 50 cashiers paying one student at once | 200 | 108 ms | 275 ms | 311 ms |
+| Failing requests (~20% of traffic) | 451 | 5 ms | 20 ms | 25 ms |
+| Same key sent 5x at once (30 times) | 150 | 10 ms | 124 ms | 135 ms |
+| 10 reversals of one payment at once (21 times) | 231 | 13 ms | 61 ms | 81 ms |
+
+The one-student scenario queues 50 requests on one row lock on purpose, so it is slower and is not
+held to the 300 ms target.
+
+| Outcome | Count | Expected |
+| --- | ---: | --- |
+| Payment 201 | 1,882 | |
+| Payment 200 (replay of the same key) | 120 | 4 per duplicate batch × 30 |
+| Reversal 201 | 21 | 1 per batch × 21 |
+| 409 `PAYMENT_ALREADY_REVERSED` | 189 | 9 per batch × 21 |
+| 422 `AMOUNT_EXCEEDS_DUE` | 295 | over-due requests, plus the one-student scenario once the due ran out |
+| 400 `VALIDATION_FAILED` (`1500.5`) | 106 | |
+| 400 `RECEIVED_AT_IN_FUTURE` | 102 | |
+| 404 `STUDENT_NOT_FOUND` | 118 | |
+| 5xx or anything unexpected | **0** | |
+
+All 2,555 k6 checks passed: every duplicate batch had one 201, four replays and one receipt
+number; every reversal batch had one 201 and nine 409s; the one student ended with paid exactly
+equal to payable (30 × ৳500 = ৳15,000).
+
+**Database checks after the run (`loadtest/checks.sql`): 0 violations.**
+
+| Branch | Payments | Max serial | Counter | Result |
+| --- | ---: | ---: | ---: | --- |
+| 101 | 631 | 631 | 631 | gap-free |
+| 102 | 631 | 631 | 631 | gap-free |
+| 103 | 620 | 620 | 620 | gap-free |
+
+No duplicate receipt numbers, every receipt number is branch code + serial, no student paid more
+than payable, every student's paid total equals payments minus reversals, at most one reversal per
+payment, and no idempotency key used twice.
+
+**Search at 100k students (NFR-06):** `GET /students?q=rahim` 53 ms, `q=Ayesha Kabir` 25 ms,
+`q=0170000` (mobile) 48 ms, measured end to end through the load balancer. PostgreSQL runs the
+name and mobile searches on the trigram indexes (`ix_students_name_trgm`, `ix_students_mobile_trgm`)
+in 6–11 ms.
