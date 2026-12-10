@@ -1,12 +1,14 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { env } from '@/config/env'
 import { http } from '@/shared/api/httpClient'
-import type { CollectionReport } from './types'
+import type { CollectionReport, DueReport } from './types'
 
 export const reportKeys = {
   all: ['reports'] as const,
   collections: (branchId: string, date: string) =>
     [...reportKeys.all, 'collections', branchId, date] as const,
+  due: (branchId: string, asOf: string | undefined) =>
+    [...reportKeys.all, 'due', branchId, asOf ?? 'now'] as const,
 }
 
 const path = (branchId: string) => `/branches/${branchId}/collections`
@@ -25,4 +27,14 @@ export function collectionCsvUrl(branchId: string, date: string): string {
   url.searchParams.set('date', date)
   url.searchParams.set('format', 'csv')
   return url.toString()
+}
+
+/** Without `asOf`: the current state. With it: as at the end of that Dhaka day (FR-DR-04). */
+export function useDueReport(branchId: string, asOf: string | undefined) {
+  return useQuery({
+    queryKey: reportKeys.due(branchId, asOf),
+    queryFn: ({ signal }) =>
+      http.get<DueReport>(`/branches/${branchId}/due-report`, { asOf }, signal),
+    placeholderData: keepPreviousData,
+  })
 }

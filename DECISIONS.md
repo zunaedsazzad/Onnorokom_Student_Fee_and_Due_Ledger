@@ -437,6 +437,27 @@ alternatives considered), and **Evidence** (the code or test that proves it).
   `CollectionReportTests.No_date_means_today_in_Dhaka`. Day boundaries never read the host time
   zone; the API container runs with `TZ=America/New_York` on purpose.
 
+### D-55 Due report: the admission branch owns the due; as-of uses `received_at` (FR-DR-01..04)
+- **Decision:**
+  - `GET /branches/{id}/due-report` groups the students **admitted** at the branch by program:
+    students, payable, paid, due and students with due > 0, plus totals. Payments taken at any
+    branch count (FR-DR-03). Without `asOf` it reads each student's stored `paid_amount` (D-41).
+  - `?asOf=YYYY-MM-DD` gives the position at the end of that Dhaka day: students admitted before
+    then, paid = payments **received** before then − reversals **made** before then.
+  - A backdated payment (entered on the 11th, received on the 10th) therefore counts in the as-of
+    10th report. The as-of report answers "what did students owe at close of that business day",
+    not "what did the system show then". A reversal cannot fall before its payment's
+    `received_at`, so paid never goes negative.
+  - `asOf` uses the same strict date parsing as the collection report (400 `INVALID_DATE`,
+    keyed on `asOf`). Programs with no students at the branch are left out.
+  - One row per student is loaded and grouped in C#: one branch has at most a few thousand
+    students, and the same code serves both modes.
+- **Why:** The brief's "Admission branch" decision gives the due to the branch that admitted the
+  student; the cashier's received time is the business fact, the same rule the collection report
+  uses (D-49).
+- **Evidence:** `DueReportTests` (payments at Uttara counted for Mirpur, later admissions, payments
+  and reversals left out of an earlier `asOf`, the backdated payment counted, totals).
+
 ## 7. API contract choices
 
 ### D-14 Errors: problem+json with a code catalogue
@@ -686,6 +707,14 @@ alternatives considered), and **Evidence** (the code or test that proves it).
 - **Not checked in the browser:** a non-Dhaka browser time zone (FR-UI-03). Every date and time is
   formatted with `timeZone: 'Asia/Dhaka'` and covered by `time.test.ts`; the API container already
   runs in New York time.
+
+### D-56 The due report screen (FR-DR-04, FR-DR-05)
+- **Decision:** A "Due report" tab for the branch in the top dropdown: total cards, a table by
+  program, and an optional as-of date kept in the URL (`/due-report?asOf=2026-12-10`) with a
+  "Show current" button. Clicking a row (or Enter on it) opens
+  `/students?branchId=&programId=&hasDue=true`. With an as-of date the screen says the list shows
+  today's due, since the student list is always current.
+- **Evidence:** `DueReport.test.tsx` (6 tests).
 
 ## 10. Testing
 

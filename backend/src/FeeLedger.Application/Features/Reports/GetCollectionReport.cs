@@ -1,7 +1,5 @@
-using System.Globalization;
 using FeeLedger.Application.Common;
 using FeeLedger.Application.Common.Abstractions;
-using FeeLedger.Application.Common.Errors;
 using FeeLedger.Application.Features.Branches;
 using FeeLedger.Domain.Branches;
 using FeeLedger.Domain.Time;
@@ -58,7 +56,7 @@ public sealed record CollectionReportResponse(
 /// </summary>
 public sealed class GetCollectionReportHandler(IAppDbContext db, TimeProvider clock) : IHandler
 {
-    public const string DateFormat = "yyyy-MM-dd";
+    public const string DateFormat = ReportDates.Format;
 
     public async Task<CollectionReportResponse> HandleAsync(Guid branchId, string? date, CancellationToken ct)
     {
@@ -103,20 +101,6 @@ public sealed class GetCollectionReportHandler(IAppDbContext db, TimeProvider cl
     }
 
     /// <summary>Strict <c>YYYY-MM-DD</c>; no date means today in Dhaka (FR-CL-06).</summary>
-    public static DateOnly ParseDate(string? date, TimeProvider clock)
-    {
-        if (string.IsNullOrWhiteSpace(date))
-        {
-            return DhakaTime.Today(clock);
-        }
-
-        if (DateOnly.TryParseExact(date, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
-        {
-            return day;
-        }
-
-        const string message = "Date must be a real calendar date written as YYYY-MM-DD, for example 2026-12-10.";
-        throw new BadRequestException(message, ErrorCodes.InvalidDate,
-            new Dictionary<string, string[]>(StringComparer.Ordinal) { ["date"] = [message] });
-    }
+    public static DateOnly ParseDate(string? date, TimeProvider clock) =>
+        ReportDates.ParseOptional(date, "date") ?? DhakaTime.Today(clock);
 }

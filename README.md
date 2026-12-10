@@ -175,6 +175,7 @@ The full contract with request and response shapes is the OpenAPI document at `/
 | `POST /payments/{id}/reversal` | Reverse a payment once (needs `Idempotency-Key`) |
 | `GET /payments/{id}` | Receipt data |
 | `GET /branches/{id}/collections?date=` | Daily collection report; `&format=csv` downloads it |
+| `GET /branches/{id}/due-report?asOf=` | What the branch's students owe, by program; `asOf` optional |
 | `GET /health`, `GET /health/live` | PostgreSQL and Redis health; process only |
 
 Request bodies are limited to 64 KB (413 `REQUEST_TOO_LARGE`). Every response carries
@@ -214,6 +215,14 @@ undoes a payment once (the reason needs at least 5 characters). It needs its own
 reversals for one Dhaka day with totals (no `date` means today in Dhaka). Add `&format=csv` to
 download it as a spreadsheet. A reversal shows up on the day it was made, under the branch that
 took the original payment, so a printed report for a past day never changes. See D-49 to D-51.
+
+## Branch due report
+
+`GET /branches/{branchId}/due-report` shows what students admitted at that branch still owe, by
+program, counting payments taken at any branch. Add `?asOf=2026-12-10` for the position at the end
+of that Dhaka day (payments by received time, reversals by when they were made). In the UI,
+clicking a program opens the student list filtered to that branch, program and due > 0. See D-55
+and D-56.
 
 ## API errors
 

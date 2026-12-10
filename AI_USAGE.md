@@ -88,3 +88,8 @@
     payments over two days and two reversals, all through the real handlers), a 64 KB request limit,
     security headers on the API and the nginx UI, a browser audit of FR-UI-01..06 with two fixes,
     and a README API table.
+14. **11 Dec:** "Start P10." The result was the branch due report:
+    `GET /branches/{id}/due-report[?asOf=]` by program for students admitted at the branch, with
+    payments from any branch, an as-of mode based on received time, and the Due report screen whose
+    rows open the filtered student list. No AI mistakes surfaced in this phase; every test passed
+    on its first run.

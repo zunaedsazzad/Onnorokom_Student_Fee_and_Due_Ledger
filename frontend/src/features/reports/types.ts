@@ -42,3 +42,34 @@ export interface CollectionReport {
   payments: CollectionPayment[]
   reversals: CollectionReversal[]
 }
+
+/** One program's line on the branch due report (FR-DR-02). */
+export interface DueReportRow {
+  programId: string
+  name: string
+  students: number
+  payable: number
+  /** Net of reversals, from payments taken at any branch (FR-DR-03). */
+  paid: number
+  due: number
+  studentsWithDue: number
+}
+
+export interface DueReportTotals {
+  students: number
+  payable: number
+  paid: number
+  due: number
+  studentsWithDue: number
+}
+
+/** GET /branches/{id}/due-report[?asOf=YYYY-MM-DD] (FR-DR-01..04). */
+export interface DueReport {
+  branchId: string
+  branchName: string
+  branchCode: string
+  /** Absent for the current state. */
+  asOf?: string
+  programs: DueReportRow[]
+  totals: DueReportTotals
+}

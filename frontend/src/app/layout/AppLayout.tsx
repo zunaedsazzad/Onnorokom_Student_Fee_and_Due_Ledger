@@ -7,6 +7,7 @@ const NAV = [
   { to: '/admission', label: 'ভর্তি' },
   { to: '/students', label: 'Student তালিকা' },
   { to: '/collections', label: 'দৈনিক collection' },
+  { to: '/due-report', label: 'Due report' },
 ] as const
 
 export function AppLayout() {

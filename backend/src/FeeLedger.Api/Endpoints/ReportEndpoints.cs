@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace FeeLedger.Api.Endpoints;
 
-/// <summary>The daily collection report (FR-CL-01..07).</summary>
+/// <summary>The daily collection report (FR-CL-01..07) and the branch due report (FR-DR-01..05).</summary>
 internal sealed class ReportEndpoints : IEndpointModule
 {
     public void MapEndpoints(IEndpointRouteBuilder app)
@@ -13,6 +13,14 @@ internal sealed class ReportEndpoints : IEndpointModule
             .WithTags("Reports")
             .WithName("GetCollectionReport")
             .Produces(StatusCodes.Status200OK, contentType: CollectionCsv.ContentType)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        app.MapGet("/branches/{branchId:guid}/due-report",
+                async (Guid branchId, string? asOf, GetDueReportHandler handler, CancellationToken ct) =>
+                    TypedResults.Ok(await handler.HandleAsync(branchId, asOf, ct)))
+            .WithTags("Reports")
+            .WithName("GetDueReport")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
