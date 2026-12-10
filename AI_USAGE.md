@@ -40,6 +40,7 @@
 | P3 fee engine | — | The frontend test read the shared vectors from outside `frontend/`, which would have broken the Docker image build (it type-checks all of `src`, tests included) | Self-review of the Dockerfile before finishing; tests moved to their own tsconfig, then a copy of `frontend/` without `contracts/` was built to prove it |
 | P4 admission | Student admission with fee snapshot, duplicate-mobile warning, registration numbers, Admission screen with live preview | Put `.When(...)` after `NotEmpty().BangladeshiMobile()`; FluentValidation applies it to the whole chain, so a missing mobile passed validation | Integration test `Missing_and_empty_fields_are_named`; fixed with `ApplyConditionTo.CurrentValidator` |
 | P5 student list and details | Paged search with filters and sorts, ledger endpoint, list page with URL state, details page | Gave the balance `<dl>` an `aria-label` and expected a "list" role; a `<dl>` has no such role, so screen readers would not announce the label | A UI test could not find it by role; wrapped it in a labelled section |
+| P0 foundation (found after P5) | — | The API Dockerfile never copied `backend/.editorconfig`, so inside the image the EF migrations were not treated as generated code and analyzer rule CA1861 (warnings are errors) failed the publish from P2's first migration onward; local and CI builds have the file and passed | The CI Docker image job failed; reproduced with `docker compose build`, fixed by copying `.editorconfig` into the build stage |
 
 ## Prompt log
 

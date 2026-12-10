@@ -11,6 +11,9 @@ COPY src/FeeLedger.Infrastructure/FeeLedger.Infrastructure.csproj src/FeeLedger.
 COPY src/FeeLedger.Api/FeeLedger.Api.csproj src/FeeLedger.Api/
 RUN dotnet restore src/FeeLedger.Api/FeeLedger.Api.csproj
 
+# .editorconfig drives the analyzers (warnings are errors) and marks EF migrations as generated
+# code; without it the image build fails on rules the local/CI build never sees.
+COPY .editorconfig ./
 COPY src/ src/
 RUN dotnet publish src/FeeLedger.Api/FeeLedger.Api.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
