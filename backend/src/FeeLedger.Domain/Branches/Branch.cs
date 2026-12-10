@@ -1,10 +1,9 @@
-using System.Text.RegularExpressions;
 using FeeLedger.Domain.Common;
 
 namespace FeeLedger.Domain.Branches;
 
 /// <summary>A physical branch that admits students and collects fees (FR-BR-01).</summary>
-public sealed partial class Branch : Entity
+public sealed class Branch : Entity
 {
     public const int NameMaxLength = 100;
 
@@ -39,9 +38,5 @@ public sealed partial class Branch : Entity
     }
 
     /// <summary>Trims and collapses inner whitespace, so "Mirpur  Branch " equals "Mirpur Branch".</summary>
-    public static string NormalizeName(string? name) =>
-        name is null ? string.Empty : Whitespace().Replace(name.Trim(), " ");
-
-    [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant)]
-    private static partial Regex Whitespace();
+    public static string NormalizeName(string? name) => DisplayName.Normalize(name);
 }

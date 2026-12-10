@@ -19,11 +19,17 @@ export function applyServerErrors<T extends FieldValues>(
   for (const [field, messages] of entries) {
     const message = messages.join(' ')
     if (formFields.includes(field.split(/[.[]/)[0] ?? field)) {
-      setError(field as FieldPath<T>, { type: 'server', message })
+      // react-hook-form paths use dots: courses[1].fee → courses.1.fee
+      setError(toFormPath(field) as FieldPath<T>, { type: 'server', message })
     } else {
       unknown.push(message)
     }
   }
   if (unknown.length > 0) setError('root.server', { type: 'server', message: unknown.join(' ') })
   return true
+}
+
+/** Converts an API field path (`courses[1].fee`) to a react-hook-form path (`courses.1.fee`). */
+export function toFormPath(field: string): string {
+  return field.replace(/\[(\d+)\]/g, '.$1')
 }

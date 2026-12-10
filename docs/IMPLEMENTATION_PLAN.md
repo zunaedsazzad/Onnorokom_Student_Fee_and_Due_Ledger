@@ -57,7 +57,7 @@ Requirement IDs (FR-, BR-, NFR-, EX-) refer to that document.
 | --- | --- | --- | --- | --- |
 | P0 | Feature foundation (CI, test infra, shared primitives, docs restore) | 10 Dec | M | ☑ done (CI pending first push) |
 | P1 | Branches + branch dropdown | 10 Dec | S | ☑ done |
-| P2 | Programs, courses, fee change + history | 10 Dec | M | ☐ |
+| P2 | Programs, courses, fee change + history | 10 Dec | M | ☑ done |
 | P3 | Fee calculation engine (C# + TS, shared test vectors) | 10 Dec | S | ☐ |
 | P4 | Admission | 10–11 Dec | M | ☐ |
 | P5 | Student list + student details (read side) | 11 Dec | M | ☐ |

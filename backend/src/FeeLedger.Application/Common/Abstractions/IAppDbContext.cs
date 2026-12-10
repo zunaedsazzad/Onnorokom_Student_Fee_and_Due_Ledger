@@ -1,4 +1,5 @@
 using FeeLedger.Domain.Branches;
+using FeeLedger.Domain.Programs;
 using Microsoft.EntityFrameworkCore;
 
 namespace FeeLedger.Application.Common.Abstractions;
@@ -11,6 +12,12 @@ namespace FeeLedger.Application.Common.Abstractions;
 public interface IAppDbContext
 {
     DbSet<Branch> Branches { get; }
+
+    DbSet<AcademicProgram> Programs { get; }
+
+    DbSet<Course> Courses { get; }
+
+    DbSet<CourseFeeChange> CourseFeeChanges { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

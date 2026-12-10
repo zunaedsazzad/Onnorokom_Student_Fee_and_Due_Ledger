@@ -77,6 +77,115 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FeeLedger.Domain.Programs.AcademicProgram", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_programs");
+
+                    b.ToTable("programs", (string)null);
+                });
+
+            modelBuilder.Entity("FeeLedger.Domain.Programs.Course", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("Fee")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fee");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("ProgramId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("program_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_courses");
+
+                    b.HasIndex("ProgramId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ux_courses_program_id_position");
+
+                    b.ToTable("courses", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_courses_fee_range", "fee BETWEEN 0 AND 10000000");
+                        });
+                });
+
+            modelBuilder.Entity("FeeLedger.Domain.Programs.CourseFeeChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<long>("NewFee")
+                        .HasColumnType("bigint")
+                        .HasColumnName("new_fee");
+
+                    b.Property<long>("OldFee")
+                        .HasColumnType("bigint")
+                        .HasColumnName("old_fee");
+
+                    b.HasKey("Id")
+                        .HasName("pk_course_fee_changes");
+
+                    b.HasIndex("CourseId", "ChangedAt")
+                        .HasDatabaseName("ix_course_fee_changes_course_id_changed_at");
+
+                    b.ToTable("course_fee_changes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_course_fee_changes_fee_changed", "old_fee <> new_fee");
+
+                            t.HasCheckConstraint("ck_course_fee_changes_fees_range", "old_fee BETWEEN 0 AND 10000000 AND new_fee BETWEEN 0 AND 10000000");
+                        });
+                });
+
             modelBuilder.Entity("FeeLedger.Domain.Branches.BranchReceiptCounter", b =>
                 {
                     b.HasOne("FeeLedger.Domain.Branches.Branch", null)
@@ -87,10 +196,35 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_branch_receipt_counters_branches_branch_id");
                 });
 
+            modelBuilder.Entity("FeeLedger.Domain.Programs.Course", b =>
+                {
+                    b.HasOne("FeeLedger.Domain.Programs.AcademicProgram", null)
+                        .WithMany("Courses")
+                        .HasForeignKey("ProgramId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_courses_programs_program_id");
+                });
+
+            modelBuilder.Entity("FeeLedger.Domain.Programs.CourseFeeChange", b =>
+                {
+                    b.HasOne("FeeLedger.Domain.Programs.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_course_fee_changes_courses_course_id");
+                });
+
             modelBuilder.Entity("FeeLedger.Domain.Branches.Branch", b =>
                 {
                     b.Navigation("ReceiptCounter")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FeeLedger.Domain.Programs.AcademicProgram", b =>
+                {
+                    b.Navigation("Courses");
                 });
 #pragma warning restore 612, 618
         }

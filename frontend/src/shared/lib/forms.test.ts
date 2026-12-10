@@ -17,7 +17,7 @@ describe('applyServerErrors', () => {
       type: 'server',
       message: 'Must be whole taka.',
     })
-    expect(setError).toHaveBeenCalledWith('courses[0].fee', {
+    expect(setError).toHaveBeenCalledWith('courses.0.fee', {
       type: 'server',
       message: 'Fee is required.',
     })

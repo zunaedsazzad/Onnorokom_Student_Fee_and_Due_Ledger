@@ -99,6 +99,37 @@ alternatives considered), and **Evidence** (the code or test that proves it).
 - **Evidence:** `Domain/Branches/Branch.cs`, `*_AddBranches.cs`,
   `BranchTests.Duplicate_name_ignoring_case_and_spaces_is_409_on_the_name_field`.
 
+### D-27 Program and course rules (FR-PG-01/02)
+- **Decision:**
+  - A program and all its courses are saved in **one insert**: all or nothing.
+  - A program has 1–50 courses. Courses keep the order they were entered (`position`).
+  - Program names are unique ignoring case and spacing, like branch names (D-24).
+  - Course names are unique **within their program only**, ignoring case and spacing. "Physics"
+    can exist in both HSC and SSC. A duplicate inside one request is a 400 on the **second**
+    occurrence (`courses[1].name`), so the form marks the row to fix. A unique index on
+    `(program_id, lower(name))` is the backstop.
+  - A fee is whole taka from 0 to 10,000,000 (1 crore). 0 is allowed for a free course.
+- **Why:** Two courses called "Physics" in one program would be indistinguishable on admission
+  and in fee breakdowns; across programs they are normal. The upper bound catches a typo with an
+  extra zero long before it becomes a student's due.
+- **Evidence:** `Domain/Programs/AcademicProgram.cs`, `CreateProgramRequestValidator`,
+  `ProgramTests.One_invalid_course_creates_nothing`,
+  `ProgramTests.Duplicate_course_names_in_one_request_are_400_on_the_second_one`.
+
+### D-28 Fee changes: current fee plus append-only history (FR-PG-04..06)
+- **Decision:**
+  - `PATCH /courses/{id}` with `{ fee }` changes the course's **current** fee and writes a
+    `course_fee_changes` row (old fee, new fee, time) in the same transaction.
+  - Saving the same fee is a no-op: 200 with the course, no history row, no cache flush. A
+    `CHECK (old_fee <> new_fee)` keeps that true in the database.
+  - History is append-only and returned newest first by `GET /courses/{id}/fee-history`.
+  - The current fee is only read at admission time, where it is copied onto the student (P4).
+    So a change can never alter an admitted student's fee, discount, payable or due (FR-PG-06,
+    BR-03).
+- **Why:** A history full of "5000 → 5000" rows would hide the real changes.
+- **Evidence:** `Course.ChangeFee`, `ProgramTests.Same_fee_is_a_no_op_without_history`,
+  `ProgramTests.History_is_newest_first`.
+
 ## 4. Receipts, locking and concurrency
 
 ### D-10 Explicit transactions; no automatic retries
@@ -133,6 +164,17 @@ alternatives considered), and **Evidence** (the code or test that proves it).
 - **Rejected:** A numeric `code` in JSON. `1` and `001` would both be accepted and the zeros lost.
 - **Evidence:** `Domain/Branches/BranchCode.cs`, `BranchReceiptCounter.cs`,
   `BranchTests.Invalid_code_is_a_field_error`, `BranchTests.Receipt_counter_row_is_created_with_the_branch`.
+
+### D-29 Simultaneous fee changes: optimistic concurrency
+- **Decision:** Each course row carries PostgreSQL's `xmin` as a row version. If two admins save a
+  fee at the same moment, the second save finds the row changed and gets 409
+  `CONCURRENT_UPDATE` ("Refresh and try again").
+- **Why:** Without it, both saves could record history from the same old fee (5000 → 5500 and
+  5000 → 6000), and the history would no longer add up. Fee changes are rare admin actions, so a
+  retry message is fine there. Money paths (payments, reversals) will use row locks instead (P6),
+  because a cashier must not be told to retry.
+- **Evidence:** `CourseConfiguration` (`IsRowVersion`), `PostgresExceptionTranslator`,
+  `ProgramTests.Simultaneous_fee_changes_never_record_a_stale_old_fee`.
 
 ## 5. Idempotency
 
@@ -206,8 +248,9 @@ _Recorded with P6 (payments). The planned design is in the implementation plan, 
   | Key | Holds | TTL | Invalidated |
   | --- | --- | --- | --- |
   | `branches:all` | `GET /branches` | 10 min | after a branch insert commits |
+  | `programs:all` | `GET /programs` (courses + current fees) | 10 min | after a program insert or a real fee change commits |
 
-  Later phases add `programs:all` and the idempotency responses. Keys live in `CacheKeys.cs`.
+  P6 adds the idempotency responses. Keys live in `CacheKeys.cs`.
 - **Why:** The branch list is read on every page load (the top dropdown) and almost never changes.
   Deleting the key **after** commit means the next read sees the new branch.
 - **Trade-off:** A read that started before the commit can re-cache the old list just after the

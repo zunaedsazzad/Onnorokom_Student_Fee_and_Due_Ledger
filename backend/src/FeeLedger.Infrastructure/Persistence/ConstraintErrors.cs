@@ -16,6 +16,8 @@ internal static class ConstraintErrors
     {
         [BranchConfiguration.NameUniqueIndex] = new(ErrorCodes.BranchNameTaken, "A branch with this name already exists.", "name"),
         [BranchConfiguration.CodeUniqueIndex] = new(ErrorCodes.BranchCodeTaken, "Another branch already uses this code.", "code"),
+        [ProgramConfiguration.NameUniqueIndex] = new(ErrorCodes.ProgramNameTaken, "A program with this name already exists.", "name"),
+        [CourseConfiguration.NameUniqueIndex] = new(ErrorCodes.Conflict, "Course names must be unique within a program.", "courses"),
     };
 
     public static bool TryGet(string? constraintName, out ConstraintError error)

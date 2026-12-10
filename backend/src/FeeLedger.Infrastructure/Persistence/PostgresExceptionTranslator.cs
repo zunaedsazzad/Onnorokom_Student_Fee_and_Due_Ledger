@@ -1,4 +1,5 @@
 using FeeLedger.Application.Common.Errors;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace FeeLedger.Infrastructure.Persistence;
@@ -11,6 +12,12 @@ internal sealed class PostgresExceptionTranslator : IExceptionTranslator
 {
     public AppException? Translate(Exception exception)
     {
+        if (exception is DbUpdateConcurrencyException)
+        {
+            return new ConflictException("Someone else changed this record at the same moment. Refresh and try again.",
+                ErrorCodes.ConcurrentUpdate);
+        }
+
         var pg = FindPostgresException(exception);
         if (pg is null)
         {

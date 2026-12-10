@@ -1,3 +1,4 @@
+using FeeLedger.Domain.Programs;
 using FeeLedger.Domain.Students;
 using FluentValidation;
 
@@ -15,6 +16,12 @@ public static class RuleBuilderExtensions
     public static IRuleBuilderOptions<T, decimal?> WholeTaka<T>(this IRuleBuilder<T, decimal?> rule) =>
         rule.Must(value => value is null || decimal.Truncate(value.Value) == value.Value)
             .WithMessage("{PropertyName} must be a whole number of taka.");
+
+    /// <summary>A course fee: whole taka from 0 to <see cref="Course.MaxFee"/> (FR-PG-02, BR-01).</summary>
+    public static IRuleBuilderOptions<T, decimal> FeeAmount<T>(this IRuleBuilder<T, decimal> rule) =>
+        rule.InclusiveBetween(0, Course.MaxFee)
+            .WithMessage("{PropertyName} must be between 0 and 10,000,000 taka.")
+            .WholeTaka();
 
     /// <summary>At most two decimal places, e.g. a discount percent of 33.33 (BR-02).</summary>
     public static IRuleBuilderOptions<T, decimal> MaxTwoDecimals<T>(this IRuleBuilder<T, decimal> rule) =>

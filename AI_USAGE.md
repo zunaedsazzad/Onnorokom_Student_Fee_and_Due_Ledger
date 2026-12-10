@@ -34,6 +34,8 @@
 | P0 foundation | — | Used MSW's old option name `onUnhandledRequest` (renamed to `onUnhandledFrame` in MSW 3), so unmocked requests were only warnings | `tsc` typecheck error; confirmed afterwards with a throwaway test |
 | P0 foundation | — | A CI step name containing `:` made the workflow YAML invalid | YAML parse check before committing |
 | P1 branches | Branch create/list/get, receipt counter row, cached list, Setup screen form and table | Wrote the case-insensitive duplicate check with `ToLowerInvariant()`, which EF Core cannot translate to SQL, so every create returned 500 | 10 of the new integration tests failed; the server log showed the translation error; switched to `ToLower()` (maps to `lower(name)`, the indexed expression) |
+| P2 programs | Programs with courses, fee change with history and row-version concurrency, Setup screen program form and course table | Called `AsSplitQuery()` in the Application layer, which only references EF Core, not its relational package | Build error; dropped it (one program list query is small) |
+| P2 programs | — | Screen-reader text for the course row buttons ran together ("Change feefor Physics") | A UI test could not find the button by name; switched to explicit `aria-label`s |
 
 ## Prompt log
 
@@ -45,3 +47,5 @@
    infrastructure, frontend primitives, CI, and the restored README.
 4. **10 Dec:** "Start P1." The result was branch setup: `POST/GET /branches`, unique name and code
    with clean 409s, a receipt counter per branch, the cached list, and the Setup screen.
+5. **10 Dec:** "Start P2." The result was programs and courses: `POST/GET /programs`,
+   `PATCH /courses/{id}` with fee history, safe simultaneous fee changes, and the Setup screen.
