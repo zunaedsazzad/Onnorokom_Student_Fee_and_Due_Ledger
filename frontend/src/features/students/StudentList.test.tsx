@@ -91,8 +91,12 @@ describe('Student list', () => {
 
     await user.type(screen.getByLabelText('Search'), 'rah')
 
-    await waitFor(() => expect(location()).toHaveTextContent('/students?q=rah'))
-    expect(lastQuery(requests)).toEqual({ q: 'rah', size: '20' })
+    // Wait for the request itself, not the URL: the fetch goes out a render after the URL changes,
+    // which a slow CI runner makes visible. The debounce alone takes 300 ms of the wait.
+    await waitFor(() => expect(lastQuery(requests)).toEqual({ q: 'rah', size: '20' }), {
+      timeout: 3000,
+    })
+    expect(location()).toHaveTextContent('/students?q=rah')
     expect(requests.filter((r) => r.searchParams.has('q'))).toHaveLength(1)
     expect(await screen.findByText('No students match these filters.')).toBeInTheDocument()
   })
