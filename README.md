@@ -40,6 +40,7 @@ frontend/
     features/   One folder per feature: types, API hooks, zod schema, components
     pages/      Route-level screens
     shared/     API client, form/table/dialog primitives, money and Dhaka-time helpers
+contracts/      Golden fee-calculation vectors shared by backend and frontend tests
 docs/           Implementation plan
 docker-compose.yml   PostgreSQL + Redis + API + web, started with one command
 ```
@@ -123,6 +124,13 @@ plus a Docker image build, on every push.
 - Before each test, Respawn empties the database (the schema stays), Redis is flushed, and the API
   clock (`TimeProvider`) is reset to 10 Dec 2026, 12:00 Dhaka.
 - Tests can move the clock to probe Dhaka day boundaries.
+
+### Fee rules: one set of answers for server and browser
+
+`contracts/fee-calculation.vectors.json` holds the expected discount, split and payable for the
+brief's examples and edge cases. The C# `FeeCalculator` and the browser's `fees.ts` (used for the
+live admission preview) are both tested against it, so they cannot drift apart (DECISIONS D-30,
+D-31).
 
 ## Database migrations
 

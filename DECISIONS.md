@@ -130,6 +130,47 @@ alternatives considered), and **Evidence** (the code or test that proves it).
 - **Evidence:** `Course.ChangeFee`, `ProgramTests.Same_fee_is_a_no_op_without_history`,
   `ProgramTests.History_is_newest_first`.
 
+### D-30 Discount rounding and course-wise split (BR-04..BR-06; requirements-doc decision "Course-wise discount")
+- **Decision:**
+  - **Total discount** = total fee × percent ÷ 100, rounded to whole taka, exact .5 going up
+    (`decimal` maths with `MidpointRounding.AwayFromZero`). 583 at 15% = 87.45 → 87; 875 at 10%
+    = 87.5 → 88.
+  - **Payable** = total fee − total discount.
+  - **Per course**, the total discount is split in proportion to each fee: everyone first gets
+    `floor(discount × fee ÷ total fee)`, then the few leftover taka go one each to the largest
+    remainders. Equal remainders go to the **larger fee**, then to the **earlier course**. 87 over
+    194/194/195 gives 29/29/29.
+  - Only the total is defined by the brief; the split exists so the screens can show a per-course
+    discount whose parts always add up to the total.
+- **Why:** Rounding each course separately can make the parts disagree with the total by a taka or
+  two, and the receipt would not add up. Largest remainder is the standard fix. The tie-break must
+  be fixed so the server and the preview pick the same course. A share can never exceed its course
+  fee, because the discount never exceeds the total fee.
+- **Edge cases:** all fees 0 → everything 0; 100% → payable 0; a free course gets no share.
+- **Why basis points in the client:** percent × 100 is an integer (33.33 → 3333). The browser then
+  works only on integers below 2⁵³ (fee ≤ 10⁷, at most 50 courses), so floating point never
+  enters the money maths. The server checks, over random inputs, that this integer form equals
+  BR-04's decimal form.
+- **Evidence:** `Domain/Fees/FeeCalculator.cs`, `frontend/src/shared/lib/fees.ts`,
+  `FeeCalculatorTests.Invariants_hold_for_random_inputs` (5,000 random cases: parts add up, each
+  share ≤ its fee, payable ≥ 0).
+
+### D-31 One set of golden vectors for server and browser (FR-AD-07)
+- **Decision:** `contracts/fee-calculation.vectors.json` holds 16 cases: every example from the
+  brief plus edge cases (0%, 100%, 33.33%, half a taka, zero fees, both tie-breaks, the largest
+  allowed program). xUnit (`FeeCalculatorTests`) and Vitest (`fees.test.ts`) both load the file
+  and must match it exactly.
+  - The expected values were produced by a **third, independent** implementation (a short Python
+    script using decimal maths straight from the rule text), not by either app's code. The brief's
+    examples were checked by hand.
+  - The percent is a string in the file, so 33.33 is exact.
+- **Why:** The admission preview must show what the server will save, to the taka. Two
+  implementations of one rule drift unless one test set binds them.
+- **Build note:** Frontend tests are type-checked by `tsconfig.test.json`. The production build
+  uses only the app config, because the Docker build context (`frontend/`) does not contain
+  `contracts/`.
+- **Evidence:** `contracts/fee-calculation.vectors.json`, both test files.
+
 ## 4. Receipts, locking and concurrency
 
 ### D-10 Explicit transactions; no automatic retries

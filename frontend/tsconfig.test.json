@@ -1,0 +1,11 @@
+{
+  // Type-checks the tests (npm run typecheck / CI). Not part of the Docker build: fee tests read
+  // ../contracts/fee-calculation.vectors.json, which lives outside the frontend build context.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
+    "resolveJsonModule": true
+  },
+  "include": ["src", "../contracts/*.json"],
+  "exclude": []
+}

@@ -16,6 +16,11 @@
     <PackageReference Include="coverlet.collector" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Shared with the frontend's fees.test.ts: both implementations must match these exactly. -->
+    <None Include="..\..\..\contracts\fee-calculation.vectors.json" Link="fee-calculation.vectors.json"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>
