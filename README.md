@@ -171,6 +171,13 @@ undoes a payment once (the reason needs at least 5 characters). It needs its own
 `Idempotency-Key` with the same replay rules; a second reversal of the same payment returns 409
 `PAYMENT_ALREADY_REVERSED`. See D-46 and D-47.
 
+## Daily collection report
+
+`GET /branches/{branchId}/collections?date=2026-12-10` returns that branch's payments and
+reversals for one Dhaka day with totals (no `date` means today in Dhaka). Add `&format=csv` to
+download it as a spreadsheet. A reversal shows up on the day it was made, under the branch that
+took the original payment, so a printed report for a past day never changes. See D-49 to D-51.
+
 ## API errors
 
 Every error is RFC 7807 `application/problem+json` with a stable `code`, a plain-language `detail`,

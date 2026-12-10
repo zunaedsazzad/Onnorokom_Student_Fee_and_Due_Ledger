@@ -1,0 +1,44 @@
+/** A payment taken on the report's day. No status on purpose: later reversals never edit a past day (FR-CL-05). */
+export interface CollectionPayment {
+  paymentId: string
+  receiptNo: string
+  studentId: string
+  studentName: string
+  registrationNo: string
+  amount: number
+  receivedAt: string
+}
+
+/** A reversal made on the report's day of a payment taken at this branch, on any day. */
+export interface CollectionReversal {
+  reversalId: string
+  paymentId: string
+  receiptNo: string
+  studentId: string
+  studentName: string
+  registrationNo: string
+  amount: number
+  reason: string
+  reversedAt: string
+  paymentReceivedAt: string
+  reversingBranchName: string
+}
+
+export interface CollectionSummary {
+  paymentCount: number
+  grossCollected: number
+  reversalCount: number
+  totalReversed: number
+  netCash: number
+}
+
+/** GET /branches/{id}/collections?date=YYYY-MM-DD (FR-CL-01..04). */
+export interface CollectionReport {
+  branchId: string
+  branchName: string
+  branchCode: string
+  date: string
+  summary: CollectionSummary
+  payments: CollectionPayment[]
+  reversals: CollectionReversal[]
+}

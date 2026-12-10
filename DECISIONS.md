@@ -413,6 +413,30 @@ alternatives considered), and **Evidence** (the code or test that proves it).
 - **Evidence:** `PaymentTests.Backdating_allows_yesterday_from_midnight_dhaka_but_not_the_day_before`,
   `PaymentTests.A_received_time_in_the_future_returns_400_but_now_is_fine`.
 
+### D-49 The collection report lists only what happened on that day (FR-CL-01..05, BR-13)
+- **Decision:**
+  - `GET /branches/{id}/collections?date=YYYY-MM-DD` returns the branch, the date, a summary
+    (`paymentCount`, `grossCollected`, `reversalCount`, `totalReversed`, `netCash`) and two lists.
+  - **Payments:** taken at this branch with `received_at` inside the Dhaka day
+    (`DhakaTime.DayRangeUtc`, a half-open UTC range that uses `ix_payments_branch_id_received_at`).
+  - **Reversals:** made inside the Dhaka day of payments whose **original** branch is this one
+    (`payment_branch_id`, D-46), whatever day the payment was taken. Each row also shows when the
+    payment was originally received and which branch reversed it.
+  - Payment rows carry **no current status**. A reversal is a fact of the day it was made, so a
+    reversal tomorrow adds a row to tomorrow's report and leaves today's byte-for-byte unchanged.
+  - No `date` means today in Dhaka. A malformed or impossible date (`2026-02-30`) is 400
+    `INVALID_DATE` with a `date` field error; an unknown branch is 404; future dates are allowed
+    and are simply empty.
+  - Totals are summed in C# from the rows already loaded rather than in SQL as the plan first
+    said: one branch-day is at most a few hundred rows, and this saves two round trips with the
+    same result.
+- **Why:** A cashier reconciles the drawer against the printed report each evening. If a later
+  reversal could change that printout, yesterday's reconciled sheet would stop matching the system.
+- **Evidence:** `CollectionReportTests.Payments_at_23_59_59_and_00_00_00_Dhaka_land_on_their_own_days`,
+  `CollectionReportTests.A_later_reversal_at_another_branch_counts_today_under_the_original_branch_and_leaves_yesterday_alone`,
+  `CollectionReportTests.No_date_means_today_in_Dhaka`. Day boundaries never read the host time
+  zone; the API container runs with `TZ=America/New_York` on purpose.
+
 ## 7. API contract choices
 
 ### D-14 Errors: problem+json with a code catalogue
@@ -488,6 +512,23 @@ alternatives considered), and **Evidence** (the code or test that proves it).
 - **Decision:** `page` below 1 becomes 1. `size` is clamped to 1–100 (default 20, FR-SL-04).
 - **Why:** A stale or hand-edited link should still show a page, not an error.
 - **Evidence:** `PagingTests`.
+
+### D-50 CSV export: UTF-8 with a BOM, one table that sums to net cash (FR-CL-07)
+- **Decision:**
+  - `&format=csv` returns `text/csv; charset=utf-8` with a UTF-8 BOM and the file name
+    `collection-{branchCode}-{date}.csv`.
+  - One table with a Type column: payments as positive amounts, reversals as negative amounts,
+    so the Amount column sums to net cash. Times are Dhaka local. A summary block follows.
+  - Fields are RFC 4180 quoted. Text starting with `=`, `+`, `-` or `@` (for example a reason a
+    cashier typed) gets a leading apostrophe so Excel never runs it as a formula.
+  - Any other `format` is 400 with a `format` field error.
+- **Why:** Without the BOM, Excel opens UTF-8 as the local code page and Bangla names turn into
+  garbage. One signed table is easier to reconcile than two tables in one file.
+- **Known limit:** Excel opening the file directly shows receipt and registration numbers as
+  numbers, dropping their leading zeros. Importing through Data → From Text keeps them; the JSON
+  report and the print view are exact.
+- **Evidence:** `CollectionReportTests` (unit: BOM, quoting, formula guard, file name; integration:
+  `The_CSV_has_a_BOM_a_file_name_and_the_same_numbers`).
 
 ## 8. Caching (Redis)
 
@@ -585,6 +626,19 @@ alternatives considered), and **Evidence** (the code or test that proves it).
 - **Why:** The same three-layer double-submit protection as payments (D-18), and the cashier sees
   exactly what they are undoing before they confirm.
 - **Evidence:** `Reversal.test.tsx` (8 tests), `Receipt.test.tsx` "marks a reversed receipt".
+
+### D-51 The দৈনিক collection screen (FR-CL-06, FR-CL-07)
+- **Decision:**
+  - The branch is the top dropdown; the date sits in the URL (`/collections?date=2026-12-09`),
+    defaulting to today in Dhaka, so a report can be bookmarked or shared (as in D-38). A malformed
+    date in the URL falls back to today.
+  - Summary cards, a payments table (receipt links to the printable receipt) and a reversals table
+    with negative amounts, the original payment time and the reversing branch.
+  - **Print** uses print CSS on an A4 landscape named page (receipts stay A5). **Download CSV** is a
+    plain link to the CSV endpoint.
+  - Taking or reversing a payment invalidates the report queries as well as the student queries,
+    so an open report refreshes.
+- **Evidence:** `CollectionReport.test.tsx` (8 tests).
 
 ## 10. Testing
 

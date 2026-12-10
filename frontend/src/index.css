@@ -569,10 +569,41 @@ input {
   text-align: right;
 }
 
+.report-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.report-toolbar .field {
+  margin-bottom: 0;
+}
+.report-heading {
+  margin: 0 0 0.75rem;
+}
+.amount-negative {
+  color: var(--danger);
+  white-space: nowrap;
+}
+.summary-card-net {
+  border-color: var(--accent);
+}
 @media print {
   @page {
     size: A5;
     margin: 10mm;
+  }
+  /* The collection report is a wide table: A4 landscape, while receipts stay A5. */
+  @page report {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  .collection-report {
+    page: report;
+  }
+  .collection-report .panel {
+    break-inside: avoid;
   }
   body,
   :root {

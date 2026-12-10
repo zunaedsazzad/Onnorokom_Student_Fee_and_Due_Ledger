@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useId } from 'react'
 import { useForm } from 'react-hook-form'
 import type { LedgerPayment } from '@/features/students/types'
+import { reportKeys } from '@/features/reports/api'
 import { studentKeys } from '@/features/students/api'
 import { ApiError } from '@/shared/api/ApiError'
 import { useApiMutation } from '@/shared/hooks/useApiMutation'
@@ -55,12 +56,13 @@ export function ReverseDialog({ payment, branchId, onClose }: Props) {
         // Someone else reversed it first: show the fresh ledger instead of leaving a stale button.
         if (error instanceof ApiError && error.status === 409) {
           void queryClient.invalidateQueries({ queryKey: studentKeys.all })
+          void queryClient.invalidateQueries({ queryKey: reportKeys.all })
           close()
         }
         throw error
       }
     },
-    invalidate: [studentKeys.all],
+    invalidate: [studentKeys.all, reportKeys.all],
     successMessage: (result) => `Receipt ${result.reversal.receiptNo} reversed`,
     onSuccess: close,
     form: { setError: form.setError, fields: FIELDS },

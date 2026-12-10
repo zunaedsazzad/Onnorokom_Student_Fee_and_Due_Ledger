@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { useBranches } from '@/features/branches/api'
+import { reportKeys } from '@/features/reports/api'
 import { studentKeys } from '@/features/students/api'
 import { useApiMutation } from '@/shared/hooks/useApiMutation'
 import { useIdempotencyKey } from '@/shared/hooks/useIdempotencyKey'
@@ -47,7 +48,7 @@ export function PaymentForm({ studentId, due, branchId }: Props) {
   const pay = useApiMutation<RecordPaymentResult, RecordPaymentVariables, FormValues>({
     mutationFn: recordPayment,
     // The ledger, the student list and any report built on them (FR-SD-06).
-    invalidate: [studentKeys.all],
+    invalidate: [studentKeys.all, reportKeys.all],
     successMessage: (result) => `Receipt ${result.receiptNo} issued`,
     onSuccess: (result) => {
       idempotency.reset()

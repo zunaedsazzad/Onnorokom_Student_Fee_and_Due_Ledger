@@ -45,6 +45,7 @@
 | P6 payments and receipts | Locked payment transaction with gap-free receipts, idempotency with a Redis fast path, receipt endpoint, টাকা নাও form and printable receipt, concurrency tests | Bound the `Idempotency-Key` header as a required `string`, so a missing header would have failed at parameter binding with a generic 400 `BAD_REQUEST`, before the filter that returns `IDEMPOTENCY_KEY_REQUIRED` | Self-review of the endpoint before running tests; made the parameter optional so the filter decides, and `A_missing_or_unusable_idempotency_key_returns_400` now covers it |
 | P6 payments and receipts | — | A test expected `"5000"` (a JSON string) to be refused as an amount; ASP.NET Core's web JSON defaults read numbers from strings, as on every other endpoint | The test failed with 201; kept the framework behaviour, recorded it in D-44, and the test now uses `"abc"` |
 | P7 reversals | Reversal endpoint with the idempotency check ahead of the 409, one-per-payment index, Reverse button and dialog, concurrency tests | A frontend test's mock server answered a reversal with an empty `{}` body; the success handler read `result.reversal.receiptNo`, threw, and the dialog stayed open, so the test failed for a reason the real API cannot produce | The double-click test failed; the mock now falls through to the realistic 201 body |
+| P8 daily collection report | Report endpoint by branch and Dhaka day, reversals under the original branch, CSV with BOM and formula guard, report screen with print and CSV link | Wrote the frontend tests expecting `Friday 11 December 2026` and `-৳ 2,000`; `Intl` in en-GB writes `Friday, 11 December 2026`, and the money formatter put the minus after the taka sign (`৳ -2,000`), which reads badly | The tests failed; fixed the date expectations, and reversals now render as `−৳ 2,000` in red |
 
 ## Prompt log
 
@@ -77,3 +78,7 @@
     branch while the reversing branch is kept for audit; the Reverse button and confirm dialog;
     and tests for the byte-identical payment row, 10 simultaneous reversals and retired receipt
     numbers.
+12. **11 Dec:** "Start P8." The result was the daily collection report:
+    `GET /branches/{id}/collections?date=` (payments by Dhaka day of receipt, reversals by Dhaka day
+    made under the original branch, past days never change), CSV export with a BOM, and the
+    দৈনিক collection screen with the date in the URL, print view and CSV download.
