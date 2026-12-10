@@ -44,6 +44,7 @@
 | P5 student list and details (found after P5) | — | The search test waited for the URL to change and then checked the last request at once; the request goes out a render later, so on a slow CI runner it still saw the page-load request (`page: '3'` instead of `q: 'rah'`). It never failed locally, even on one busy core | Frontend CI job failed on one push; the log showed the assertion; the test now waits for the request itself |
 | P6 payments and receipts | Locked payment transaction with gap-free receipts, idempotency with a Redis fast path, receipt endpoint, টাকা নাও form and printable receipt, concurrency tests | Bound the `Idempotency-Key` header as a required `string`, so a missing header would have failed at parameter binding with a generic 400 `BAD_REQUEST`, before the filter that returns `IDEMPOTENCY_KEY_REQUIRED` | Self-review of the endpoint before running tests; made the parameter optional so the filter decides, and `A_missing_or_unusable_idempotency_key_returns_400` now covers it |
 | P6 payments and receipts | — | A test expected `"5000"` (a JSON string) to be refused as an amount; ASP.NET Core's web JSON defaults read numbers from strings, as on every other endpoint | The test failed with 201; kept the framework behaviour, recorded it in D-44, and the test now uses `"abc"` |
+| P7 reversals | Reversal endpoint with the idempotency check ahead of the 409, one-per-payment index, Reverse button and dialog, concurrency tests | A frontend test's mock server answered a reversal with an empty `{}` body; the success handler read `result.reversal.receiptNo`, threw, and the dialog stayed open, so the test failed for a reason the real API cannot produce | The double-click test failed; the mock now falls through to the realistic 201 body |
 
 ## Prompt log
 
@@ -71,3 +72,8 @@
     row lock, gap-free per-branch receipt numbers, required idempotency keys (replay 200, reuse 422)
     and backdating limits; `GET /payments/{id}`; the টাকা নাও form and the printable A5 receipt;
     and concurrency tests for over-collection, gap-free receipts, duplicate keys and Redis down.
+11. **11 Dec:** "Start P7." The result was reversals: `POST /payments/{id}/reversal` with a reason,
+    once per payment (409 otherwise, replay 200 with the same key), counted under the original
+    branch while the reversing branch is kept for audit; the Reverse button and confirm dialog;
+    and tests for the byte-identical payment row, 10 simultaneous reversals and retired receipt
+    numbers.

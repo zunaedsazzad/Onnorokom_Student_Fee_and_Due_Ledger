@@ -25,6 +25,8 @@ public sealed class FeeLedgerDbContext(DbContextOptions<FeeLedgerDbContext> opti
 
     public DbSet<Payment> Payments => Set<Payment>();
 
+    public DbSet<Reversal> Reversals => Set<Reversal>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);

@@ -62,7 +62,7 @@ Requirement IDs (FR-, BR-, NFR-, EX-) refer to that document.
 | P4 | Admission | 10–11 Dec | M | ☑ done |
 | P5 | Student list + student details (read side) | 11 Dec | M | ☑ done |
 | P6 | Payments + gap-free receipts + idempotency | 11 Dec | L | ☑ done |
-| P7 | Reversals | 11 Dec | S | ☐ |
+| P7 | Reversals | 11 Dec | S | ☑ |
 | P8 | Daily collection report | 11 Dec | M | ☐ |
 | P9 | Delivery hardening, demo seed, UI audit | 12 Dec AM | M | ☐ |
 | P10 | Bonus: branch due report | 12 Dec AM | S | ☐ |

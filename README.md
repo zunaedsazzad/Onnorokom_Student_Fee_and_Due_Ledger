@@ -166,6 +166,11 @@ curl -i http://localhost:8080/students/<studentId>/payments \
 most one day back in Dhaka time. `GET /payments/{id}` returns the receipt data. See DECISIONS
 D-39 to D-44.
 
+`POST /payments/{paymentId}/reversal` with `{"reason": "Wrong student selected", "branchId": "…"}`
+undoes a payment once (the reason needs at least 5 characters). It needs its own
+`Idempotency-Key` with the same replay rules; a second reversal of the same payment returns 409
+`PAYMENT_ALREADY_REVERSED`. See D-46 and D-47.
+
 ## API errors
 
 Every error is RFC 7807 `application/problem+json` with a stable `code`, a plain-language `detail`,

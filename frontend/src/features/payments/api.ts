@@ -1,6 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { http } from '@/shared/api/httpClient'
-import type { Receipt, RecordPaymentInput, RecordPaymentResult } from './types'
+import type {
+  Receipt,
+  RecordPaymentInput,
+  RecordPaymentResult,
+  ReversePaymentInput,
+  ReversePaymentResult,
+} from './types'
 
 export const paymentKeys = {
   receipt: (paymentId: string) => ['payments', 'receipt', paymentId] as const,
@@ -15,6 +21,15 @@ export interface RecordPaymentVariables {
 
 export const recordPayment = ({ studentId, body, idempotencyKey }: RecordPaymentVariables) =>
   http.post<RecordPaymentResult>(`/students/${studentId}/payments`, body, idempotencyKey)
+
+export interface ReversePaymentVariables {
+  paymentId: string
+  body: ReversePaymentInput
+  idempotencyKey: string
+}
+
+export const reversePayment = ({ paymentId, body, idempotencyKey }: ReversePaymentVariables) =>
+  http.post<ReversePaymentResult>(`/payments/${paymentId}/reversal`, body, idempotencyKey)
 
 export function useReceipt(paymentId: string) {
   return useQuery({

@@ -49,7 +49,7 @@ public static class PaymentStatus
     public const string Reversed = "Reversed";
 }
 
-/// <summary>One payment on the student's ledger (FR-SD-02). Filled from P6.</summary>
+/// <summary>One payment on the student's ledger (FR-SD-02).</summary>
 public sealed record LedgerPaymentResponse(
     Guid Id,
     string ReceiptNo,
@@ -61,7 +61,7 @@ public sealed record LedgerPaymentResponse(
     string Status,
     long DueAfter);
 
-/// <summary>One reversal on the student's ledger (FR-SD-03). Filled from P7.</summary>
+/// <summary>One reversal on the student's ledger (FR-SD-03).</summary>
 public sealed record LedgerReversalResponse(
     Guid Id,
     Guid PaymentId,

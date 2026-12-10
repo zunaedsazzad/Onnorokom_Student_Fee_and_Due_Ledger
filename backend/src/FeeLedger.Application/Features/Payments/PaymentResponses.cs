@@ -68,6 +68,11 @@ public static class PaymentErrors
     public static NotFoundException NotFound(Guid id) =>
         new($"Payment {id} was not found.", ErrorCodes.PaymentNotFound);
 
+    /// <summary>FR-RV-02: a payment can be reversed only once.</summary>
+    public static ConflictException AlreadyReversed(string receiptNo) =>
+        new($"Receipt {receiptNo} was already reversed. A payment can be reversed only once.",
+            ErrorCodes.PaymentAlreadyReversed);
+
     /// <summary>"Amount 8000 is more than the current due of 7300." (FR-PY-03).</summary>
     public static BusinessRuleException AmountExceedsDue(long amount, long due) =>
         new($"Amount {amount} is more than the current due of {due}.", ErrorCodes.AmountExceedsDue,

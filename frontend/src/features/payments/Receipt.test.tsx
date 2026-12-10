@@ -53,6 +53,14 @@ describe('Printable receipt', () => {
     )
   })
 
+  it('marks a reversed receipt, which can still be reprinted', async () => {
+    renderReceipt(() => HttpResponse.json({ ...receipt, status: 'Reversed' }))
+
+    expect(await screen.findByRole('note')).toHaveTextContent(
+      'This payment was reversed. The receipt number stays retired.',
+    )
+  })
+
   it('opens the print dialog', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     const user = userEvent.setup()

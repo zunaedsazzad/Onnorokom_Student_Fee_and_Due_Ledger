@@ -166,6 +166,92 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FeeLedger.Domain.Ledger.Reversal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount");
+
+                    b.Property<long>("DueAfter")
+                        .HasColumnType("bigint")
+                        .HasColumnName("due_after");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<Guid>("PaymentBranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_branch_id");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("RequestFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("request_fingerprint")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("ReversedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reversed_at");
+
+                    b.Property<Guid>("ReversingBranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reversing_branch_id");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reversals");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_reversals_idempotency_key");
+
+                    b.HasIndex("PaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_reversals_payment_id");
+
+                    b.HasIndex("ReversedAt")
+                        .HasDatabaseName("ix_reversals_reversed_at");
+
+                    b.HasIndex("ReversingBranchId")
+                        .HasDatabaseName("ix_reversals_reversing_branch_id");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_reversals_student_id");
+
+                    b.HasIndex("PaymentBranchId", "ReversedAt")
+                        .HasDatabaseName("ix_reversals_payment_branch_id_reversed_at");
+
+                    b.ToTable("reversals", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reversals_amount_positive", "amount > 0");
+
+                            t.HasCheckConstraint("ck_reversals_due_after_not_negative", "due_after >= 0");
+
+                            t.HasCheckConstraint("ck_reversals_reason_length", "char_length(btrim(reason)) BETWEEN 5 AND 500");
+                        });
+                });
+
             modelBuilder.Entity("FeeLedger.Domain.Programs.AcademicProgram", b =>
                 {
                     b.Property<Guid>("Id")
@@ -476,6 +562,37 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_payments_students_student_id");
+                });
+
+            modelBuilder.Entity("FeeLedger.Domain.Ledger.Reversal", b =>
+                {
+                    b.HasOne("FeeLedger.Domain.Branches.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentBranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reversals_branches_payment_branch_id");
+
+                    b.HasOne("FeeLedger.Domain.Ledger.Payment", null)
+                        .WithOne()
+                        .HasForeignKey("FeeLedger.Domain.Ledger.Reversal", "PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reversals_payments_payment_id");
+
+                    b.HasOne("FeeLedger.Domain.Branches.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("ReversingBranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reversals_branches_reversing_branch_id");
+
+                    b.HasOne("FeeLedger.Domain.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reversals_students_student_id");
                 });
 
             modelBuilder.Entity("FeeLedger.Domain.Programs.Course", b =>

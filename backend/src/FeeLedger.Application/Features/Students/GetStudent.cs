@@ -6,7 +6,7 @@ namespace FeeLedger.Application.Features.Students;
 
 /// <summary>
 /// <c>GET /students/{id}</c>: the full ledger (FR-SD-01..03). Payments are listed in the order they
-/// were recorded, newest first. Reversals stay an empty list until P7 adds that table.
+/// were recorded, newest first, each marked Active or Reversed; reversals newest first.
 /// </summary>
 public sealed class GetStudentHandler(IAppDbContext db) : IHandler
 {
@@ -29,9 +29,20 @@ public sealed class GetStudentHandler(IAppDbContext db) : IHandler
                 where p.StudentId == id
                 orderby p.RecordedAt descending, p.ReceivedAt descending, p.Id descending
                 select new LedgerPaymentResponse(p.Id, p.ReceiptNo, p.Amount, p.ReceivedAt, p.RecordedAt, p.BranchId,
-                    b.Name, PaymentStatus.Active, p.DueAfter))
+                    b.Name, db.Reversals.Any(r => r.PaymentId == p.Id) ? PaymentStatus.Reversed : PaymentStatus.Active,
+                    p.DueAfter))
             .ToListAsync(ct).ConfigureAwait(false);
 
-        return new StudentLedgerResponse(StudentResponse.From(student, names.Program, names.Branch), payments, []);
+        var reversals = await (
+                from r in db.Reversals.AsNoTracking()
+                join p in db.Payments on r.PaymentId equals p.Id
+                join b in db.Branches on r.ReversingBranchId equals b.Id
+                where r.StudentId == id
+                orderby r.ReversedAt descending, r.Id descending
+                select new LedgerReversalResponse(r.Id, r.PaymentId, p.ReceiptNo, r.Amount, r.Reason, r.ReversedAt,
+                    r.ReversingBranchId, b.Name, r.DueAfter))
+            .ToListAsync(ct).ConfigureAwait(false);
+
+        return new StudentLedgerResponse(StudentResponse.From(student, names.Program, names.Branch), payments, reversals);
     }
 }

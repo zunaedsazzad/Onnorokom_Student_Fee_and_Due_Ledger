@@ -62,3 +62,17 @@ export function paymentSchema(due: number, now: () => Date = () => new Date()) {
 
 export type PaymentForm = z.input<ReturnType<typeof paymentSchema>>
 export type PaymentValues = z.output<ReturnType<typeof paymentSchema>>
+
+export const REASON_MIN = 5
+export const REASON_MAX = 500
+
+/** The reverse dialog's reason, mirroring the server (FR-RV-01). */
+export const reversalSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(REASON_MIN, `Give a reason of at least ${REASON_MIN} characters.`)
+    .max(REASON_MAX, `Reason can be at most ${REASON_MAX} characters.`),
+})
+
+export type ReversalForm = z.input<typeof reversalSchema>

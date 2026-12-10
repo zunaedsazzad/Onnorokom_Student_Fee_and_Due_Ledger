@@ -22,13 +22,13 @@ public static class IdempotencyKey
         key is { Length: > 0 and <= Payment.IdempotencyKeyMaxLength } && key.All(c => c is > ' ' and <= '~');
 
     public static BadRequestException Required() => new(
-        $"The {HeaderName} header is required: send a new unique value (for example a UUID) with each payment, " +
-        $"and the same value again only when retrying that payment. It must be 1–{Payment.IdempotencyKeyMaxLength} " +
+        $"The {HeaderName} header is required: send a new unique value (for example a UUID) with each payment or reversal, " +
+        $"and the same value again only when retrying that request. It must be 1–{Payment.IdempotencyKeyMaxLength} " +
         "visible characters without spaces.",
         ErrorCodes.IdempotencyKeyRequired);
 
     public static BusinessRuleException Reused() => new(
-        $"This {HeaderName} was already used for a different request. Use a new key for a new payment.",
+        $"This {HeaderName} was already used for a different request. Use a new key for a new payment or reversal.",
         ErrorCodes.IdempotencyKeyReused);
 
     /// <summary>

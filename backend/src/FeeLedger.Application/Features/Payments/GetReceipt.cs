@@ -22,13 +22,14 @@ public sealed class GetReceiptHandler(IAppDbContext db) : IHandler
                     p.Id, p.ReceiptNo, p.Amount, p.ReceivedAt, p.RecordedAt, p.DueAfter,
                     StudentId = s.Id, StudentName = s.Name, s.RegistrationNo,
                     ProgramName = pr.Name, BranchId = b.Id, BranchName = b.Name, BranchCode = b.Code,
+                    Reversed = db.Reversals.Any(r => r.PaymentId == p.Id),
                 })
             .FirstOrDefaultAsync(ct).ConfigureAwait(false)
             ?? throw PaymentErrors.NotFound(id);
 
-        // Reversals arrive in P7; until then every payment is active.
+        // A reversed receipt can still be reprinted; it is marked so (FR-RC-04).
         return new ReceiptResponse(row.Id, row.ReceiptNo, row.Amount, row.ReceivedAt, row.RecordedAt, row.DueAfter,
-            PaymentStatus.Active, row.StudentId, row.StudentName, row.RegistrationNo, row.ProgramName, row.BranchId,
-            row.BranchName, BranchCode.Format(row.BranchCode));
+            row.Reversed ? PaymentStatus.Reversed : PaymentStatus.Active, row.StudentId, row.StudentName,
+            row.RegistrationNo, row.ProgramName, row.BranchId, row.BranchName, BranchCode.Format(row.BranchCode));
     }
 }

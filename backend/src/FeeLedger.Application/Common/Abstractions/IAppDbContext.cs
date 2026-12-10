@@ -25,5 +25,7 @@ public interface IAppDbContext
 
     DbSet<Payment> Payments { get; }
 
+    DbSet<Reversal> Reversals { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

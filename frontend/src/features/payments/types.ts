@@ -44,3 +44,31 @@ export interface Receipt {
   branchName: string
   branchCode: string
 }
+
+/** POST /payments/{id}/reversal body (FR-RV-01). */
+export interface ReversePaymentInput {
+  reason: string
+  /** The branch in the top dropdown, kept for audit; the report counts the original branch. */
+  branchId: string
+}
+
+export interface Reversal {
+  id: string
+  paymentId: string
+  studentId: string
+  receiptNo: string
+  amount: number
+  reason: string
+  reversedAt: string
+  paymentBranchId: string
+  reversingBranchId: string
+  reversingBranchName: string
+  dueAfter: number
+}
+
+/** 201 for a new reversal, 200 with the same body for a replay. */
+export interface ReversePaymentResult {
+  reversal: Reversal
+  /** The due right after the reversal. */
+  due: number
+}

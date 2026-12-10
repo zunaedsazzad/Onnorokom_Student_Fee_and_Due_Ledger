@@ -141,4 +141,19 @@ public sealed class Student : Entity
         PaidAmount += amount;
         Due = TotalPayable - PaidAmount;
     }
+
+    /// <summary>
+    /// Takes a reversed payment back off <see cref="PaidAmount"/>, so the due rises by that amount
+    /// (FR-RV-04). Only <see cref="Ledger.Reversal.Record"/> calls this, under the row lock.
+    /// </summary>
+    internal void ApplyReversal(long amount)
+    {
+        if (amount <= 0 || amount > PaidAmount)
+        {
+            throw new DomainException($"Cannot reverse {amount}: only {PaidAmount} is paid.");
+        }
+
+        PaidAmount -= amount;
+        Due = TotalPayable - PaidAmount;
+    }
 }

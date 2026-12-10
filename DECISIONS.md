@@ -317,6 +317,27 @@ alternatives considered), and **Evidence** (the code or test that proves it).
 - **Evidence:** `StudentConfiguration.PaidAmountRangeCheck`, `Domain/Ledger/Payment.cs`,
   `PaymentTests.Resending_a_key_returns_the_original_response_with_200_and_no_second_payment`.
 
+### D-46 A reversal is its own row, counted under the original payment's branch (FR-RV-01..04, BR-11; requirements-doc decision "Reversal branch")
+- **Decision:**
+  - `POST /payments/{id}/reversal` with `{ reason, branchId }` inserts one `reversals` row and
+    lowers the student's `paid_amount` by the payment amount, in one transaction under the student
+    row lock (D-40). The payment row is never touched, so its receipt number stays retired.
+  - The row stores both branches: `payment_branch_id` (copied from the payment, used by the
+    collection report) and `reversing_branch_id` (the branch in the top dropdown, kept for audit).
+  - The reason is trimmed and must be 5–500 characters; a database CHECK enforces the same.
+  - `ux_reversals_payment_id` allows one reversal per payment. The handler checks first and returns
+    409 `PAYMENT_ALREADY_REVERSED`; if that check were ever bypassed, the index violation maps to
+    the same 409. Reversals take no receipt number, so no counter lock is needed.
+  - Reversals have no PUT, PATCH or DELETE route (405).
+- **Why:** Money taken at Mirpur and reversed by a cashier at Uttara still has to leave Mirpur's
+  totals, or both branches' reports would be wrong. Keeping the reversing branch answers "who
+  undid this?" without changing the report.
+- **Evidence:** `ReversalTests.A_reversal_raises_the_due_and_records_reason_time_and_branch`,
+  `ReversalTests.The_payment_row_is_byte_identical_after_the_reversal`,
+  `ReversalTests.Ten_simultaneous_reversals_reverse_once`,
+  `ReversalTests.Payments_and_reversals_at_the_same_moment_keep_the_balance_exact`,
+  `ReversalTests.A_reversed_receipt_number_is_never_issued_again`.
+
 ## 5. Idempotency
 
 ### D-42 Idempotency keys: required, fingerprinted, permanent in the database (FR-PY-08, FR-UI-02)
@@ -349,6 +370,18 @@ alternatives considered), and **Evidence** (the code or test that proves it).
   `PaymentTests.Reusing_a_key_for_a_different_payment_returns_422`,
   `PaymentConcurrencyTests.The_same_key_sent_ten_times_at_once_creates_one_payment`,
   `PaymentConcurrencyTests.The_same_key_racing_on_two_students_pays_only_one`.
+
+### D-47 Reversals: the idempotency check comes before the "already reversed" check
+- **Decision:** Reversals use the same `Idempotency-Key` rules as payments (D-42), with their own
+  `ux_reversals_idempotency_key` index and Redis key `idem:reversal:{key}`. Inside the
+  transaction, after locking the student, the key is looked up **before** checking for an existing
+  reversal. The fingerprint is (payment id, trimmed reason, branch id).
+- **Why:** A cashier whose network dropped after a successful reversal retries with the same key.
+  Checking "already reversed" first would answer 409 to a request that in fact succeeded; checking
+  the key first replays the original 201 body with 200. A different reversal attempt (a new key)
+  still gets 409.
+- **Evidence:** `ReversalTests.Resending_the_key_replays_with_200_not_409_and_a_changed_reason_is_refused`
+  (from Redis and, after a flush, from the database).
 
 ## 6. Time and reporting
 
@@ -475,6 +508,7 @@ alternatives considered), and **Evidence** (the code or test that proves it).
   | `branches:all` | `GET /branches` | 10 min | after a branch insert commits |
   | `programs:all` | `GET /programs` (courses + current fees) | 10 min | after a program insert or a real fee change commits |
   | `idem:payment:{key}` | request fingerprint + the payment response | 24 h | never; written after commit (D-42) |
+  | `idem:reversal:{key}` | request fingerprint + the reversal response | 24 h | never; written after commit (D-47) |
 
   Keys live in `CacheKeys.cs`. With Redis down, payments still work: replays come from the
   database (`PaymentConcurrencyTests.Payments_stay_correct_when_redis_is_down`).
@@ -536,6 +570,21 @@ alternatives considered), and **Evidence** (the code or test that proves it).
 - **Why:** A cashier prints straight after taking money; a separate route also lets them reprint
   any receipt later from the ledger.
 - **Evidence:** `features/payments/Payment.test.tsx`, `features/payments/Receipt.test.tsx`.
+
+### D-48 The Reverse button and its confirm dialog (FR-SD-05, FR-RV-05)
+- **Decision:**
+  - Each active payment on the student page has a **Reverse** button; reversed payments show a
+    Reversed badge instead. Without a branch selected the button is disabled ("Choose a branch
+    first").
+  - The button opens the in-page `<dialog>` (never `window.confirm`), which shows the receipt
+    number and amount and asks for a reason, validated as it is typed.
+  - Submit locks and carries one key per payload, so a double-click reverses once and a retry
+    reuses the key. On success: toast, dialog closes, ledger refreshes.
+  - On 409 (someone reversed it first) the dialog closes and the ledger refreshes, so the stale
+    button disappears.
+- **Why:** The same three-layer double-submit protection as payments (D-18), and the cashier sees
+  exactly what they are undoing before they confirm.
+- **Evidence:** `Reversal.test.tsx` (8 tests), `Receipt.test.tsx` "marks a reversed receipt".
 
 ## 10. Testing
 

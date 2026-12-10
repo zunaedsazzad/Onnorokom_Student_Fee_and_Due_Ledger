@@ -1,13 +1,17 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
+import { useSelectedBranch } from '@/features/branches/BranchContext'
 import { RequireBranch } from '@/features/branches/RequireBranch'
 import { PaymentForm } from '@/features/payments/components/PaymentForm'
+import { ReverseDialog } from '@/features/payments/components/ReverseDialog'
+import { Button } from '@/shared/ui/Button'
 import { DataTable, type Column } from '@/shared/ui/DataTable'
 import { DateTime } from '@/shared/ui/DateTime'
 import { Money } from '@/shared/ui/Money'
 import type { LedgerPayment, LedgerReversal, StudentLedger } from '../types'
 import { FeeBreakdownTable } from './FeeBreakdownTable'
 
-const paymentColumns: Column<LedgerPayment>[] = [
+const basePaymentColumns: Column<LedgerPayment>[] = [
   {
     key: 'receipt',
     header: 'Receipt',
@@ -46,6 +50,30 @@ const reversalColumns: Column<LedgerReversal>[] = [
 /** The student's ledger: summary, fee snapshot, payments and reversals (FR-SD-01..03). */
 export function StudentLedgerView({ ledger }: { ledger: StudentLedger }) {
   const { student, payments, reversals } = ledger
+  const { branchId } = useSelectedBranch()
+  const [reversing, setReversing] = useState<LedgerPayment | null>(null)
+
+  // FR-SD-05: each active payment gets a Reverse button; it needs a branch for the audit trail.
+  const paymentColumns: Column<LedgerPayment>[] = [
+    ...basePaymentColumns,
+    {
+      key: 'actions',
+      header: <span className="visually-hidden">Actions</span>,
+      render: (p) =>
+        p.status === 'Active' && (
+          <Button
+            variant="secondary"
+            className="btn-small"
+            disabled={!branchId}
+            title={branchId ? undefined : 'Choose a branch first'}
+            aria-label={`Reverse receipt ${p.receiptNo}`}
+            onClick={() => setReversing(p)}
+          >
+            Reverse
+          </Button>
+        ),
+    },
+  ]
   return (
     <>
       <header className="page-header">
@@ -104,6 +132,13 @@ export function StudentLedgerView({ ledger }: { ledger: StudentLedger }) {
           getRowKey={(p) => p.id}
           emptyMessage="No payments yet."
         />
+        {branchId && (
+          <ReverseDialog
+            payment={reversing}
+            branchId={branchId}
+            onClose={() => setReversing(null)}
+          />
+        )}
       </section>
 
       <section className="panel" aria-labelledby="ledger-reversals">

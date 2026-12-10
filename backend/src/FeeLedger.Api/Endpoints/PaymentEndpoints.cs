@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace FeeLedger.Api.Endpoints;
 
 /// <summary>
-/// Taking payments and reading receipts (FR-PY, FR-RC). There is deliberately no PUT, PATCH or
-/// DELETE: payments are append-only and a mistake is reversed instead (FR-PY-06).
+/// Taking payments, reversing them and reading receipts (FR-PY, FR-RV, FR-RC). There is
+/// deliberately no PUT, PATCH or DELETE: payments and reversals are append-only (FR-PY-06, BR-11).
 /// </summary>
 internal sealed class PaymentEndpoints : IEndpointModule
 {
@@ -21,6 +21,14 @@ internal sealed class PaymentEndpoints : IEndpointModule
             .WithValidation<RecordPaymentRequest>()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        app.MapPost("/payments/{paymentId:guid}/reversal", ReverseAsync)
+            .WithTags("Payments")
+            .WithName("ReversePayment")
+            .RequireIdempotencyKey()
+            .WithValidation<ReversePaymentRequest>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         app.MapGet("/payments/{id:guid}", async (Guid id, GetReceiptHandler handler, CancellationToken ct) =>
                 TypedResults.Ok(await handler.HandleAsync(id, ct)))
@@ -47,5 +55,24 @@ internal sealed class PaymentEndpoints : IEndpointModule
         }
 
         return TypedResults.Created($"/payments/{outcome.Response.Payment.Id}", outcome.Response);
+    }
+
+    /// <summary>201 for a new reversal (Location: the reversed payment's receipt); 200 for a replay.</summary>
+    private static async Task<Results<Created<ReversePaymentResponse>, Ok<ReversePaymentResponse>>> ReverseAsync(
+        Guid paymentId,
+        ReversePaymentRequest request,
+        [FromHeader(Name = IdempotencyKey.HeaderName)] string? idempotencyKey,
+        ReversePaymentHandler handler,
+        HttpContext http,
+        CancellationToken ct)
+    {
+        var outcome = await handler.HandleAsync(paymentId, idempotencyKey!, request, ct);
+        if (outcome.Replayed)
+        {
+            http.Response.Headers[IdempotencyKey.ReplayedHeaderName] = "true";
+            return TypedResults.Ok(outcome.Response);
+        }
+
+        return TypedResults.Created($"/payments/{paymentId}", outcome.Response);
     }
 }

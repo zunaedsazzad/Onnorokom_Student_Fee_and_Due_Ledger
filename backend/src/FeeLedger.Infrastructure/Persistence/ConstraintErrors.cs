@@ -24,6 +24,8 @@ internal static class ConstraintErrors
             "The amount is more than the student's current due."),
         [BranchReceiptCounterConfiguration.SerialRangeCheck] = new(ErrorCodes.ReceiptSeriesExhausted,
             "This branch has used all 9,999,999 receipt numbers."),
+        [ReversalConfiguration.PaymentUniqueIndex] = new(ErrorCodes.PaymentAlreadyReversed,
+            "This payment was already reversed. A payment can be reversed only once."),
     };
 
     public static bool TryGet(string? constraintName, out ConstraintError error)
