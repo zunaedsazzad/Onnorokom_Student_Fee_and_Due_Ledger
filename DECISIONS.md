@@ -561,6 +561,35 @@ alternatives considered), and **Evidence** (the code or test that proves it).
 - **Evidence:** `ListBranchesHandler`, `BranchTests.New_branch_is_listed_immediately_even_after_the_list_was_cached`,
   `BranchTests.List_is_served_from_the_cache`.
 
+### D-52 Demo data goes through the real handlers (FR-CF-05)
+- **Decision:** `DemoSeeder` runs after migrations when `Database__SeedDemoData=true` and the
+  database has no branches. Each request is validated by the same FluentValidation validator as the
+  endpoint, then passed to the same handler, with fixed idempotency keys.
+  - Payments are dated yesterday (office hours) and today (minutes before start-up), the furthest
+    back BR-14 allows, so there is no backdoor around the backdating rule.
+  - Two of yesterday's payments are reversed today, one at another branch, so the collection
+    report shows both cases from D-49.
+  - A failed seed (for example two instances starting together) is logged as a warning; the API
+    still starts.
+- **Why:** Seed rows written straight to tables would skip fee snapshots, registration and receipt
+  counters, and the paid-amount bookkeeping, and could show the reviewer states the app itself can
+  never reach.
+- **Evidence:** `DemoSeedTests` (the collection reports for both days add up to the students'
+  paid totals).
+
+### D-53 Request size limit and security headers
+- **Decision:**
+  - Request bodies are capped at 64 KB (Kestrel limit plus a Content-Length check), answered with
+    413 `REQUEST_TOO_LARGE`. The largest real body, a program with all its courses, is a few KB.
+  - API responses carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and
+    `Referrer-Policy: no-referrer`.
+  - nginx serves the UI with the same headers, a `Permissions-Policy`, `server_tokens off` and a
+    Content-Security-Policy whose `connect-src` is filled at container start from the API URL the
+    image was built with. The headers live in one included file, because nginx drops server-level
+    `add_header` lines in a location that has its own.
+  - Rate limiting is not built (NFR-05 lists it as optional); it is in section 12.
+- **Evidence:** `HardeningTests`; the web image was started and its headers checked with `curl`.
+
 ## 9. Frontend
 
 ### D-17 Feature folders, server state in TanStack Query, forms in react-hook-form + zod
@@ -639,6 +668,24 @@ alternatives considered), and **Evidence** (the code or test that proves it).
   - Taking or reversing a payment invalidates the report queries as well as the student queries,
     so an open report refreshes.
 - **Evidence:** `CollectionReport.test.tsx` (8 tests).
+
+### D-54 UI audit against FR-UI-01..06 (P9)
+- **Method:** a separate Docker stack (own ports and volume) with the demo seed, driven in a real
+  browser.
+- **Checked and passing:**
+  - **FR-UI-02:** a double-click on টাকা নাও made one payment; the Reverse dialog reversed once.
+  - **FR-UI-04:** with the API stopped, every screen showed "Cannot reach the server…" with a Retry
+    button after the query retries, and a save showed the same message as a toast; Retry recovered
+    once the API was back. No blank page.
+  - **FR-UI-05/06:** lakh grouping and the "Receipt … issued/reversed" toasts.
+- **Found and fixed:**
+  - Negative money (net cash after reversals) showed as `৳ -17,900`. `formatTaka` now writes
+    `−৳ 17,900`, in red, everywhere.
+  - After a reversal, the "Receipt … issued" line from that payment stayed above the form. It now
+    shows only while the due is still what that payment left.
+- **Not checked in the browser:** a non-Dhaka browser time zone (FR-UI-03). Every date and time is
+  formatted with `timeZone: 'Asia/Dhaka'` and covered by `time.test.ts`; the API container already
+  runs in New York time.
 
 ## 10. Testing
 

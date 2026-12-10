@@ -69,6 +69,22 @@ Migrations run automatically when the API starts. If a port is already taken on 
 `API_PORT`, `WEB_PORT`, `POSTGRES_PORT` or `REDIS_PORT` in `.env`. Also set `VITE_API_BASE_URL` to
 match `API_PORT`.
 
+### Demo data
+
+In Development (the Docker default) the API fills an **empty** database with demo data on start:
+
+- Branches 001 Farmgate, 002 Mirpur and 003 Chattogram GEC.
+- *HSC 2027 Academic* and *Medical Admission 2027* with their courses.
+- 20 students with mixed discounts, 21 payments yesterday and today across the branches, and two
+  reversals made today. Both days have a collection report.
+
+The seed goes through the same validators and handlers as the API, so every rule applies. It never
+runs over existing data. To start fresh, run `docker compose down -v` (this deletes the database
+volume) and then `docker compose up`. Set `Database__SeedDemoData=false` to start empty.
+
+On a brand-new database the API log shows two `ERR` lines for `__ef_migrations_history`: EF Core
+looks for its history table before the first migration creates it. They are harmless.
+
 ## Run locally with hot reload
 
 Start PostgreSQL and Redis:
@@ -97,7 +113,7 @@ cd frontend && npm install && npm run dev
 | `ConnectionStrings__Redis` | API | `localhost:6379` |
 | `Cors__AllowedOrigins__0` | API | `http://localhost:5173` |
 | `Database__MigrateOnStartup` | API | `true` |
-| `Database__SeedDemoData` | API | `true` in Development |
+| `Database__SeedDemoData` | API | `true` in Development: fill an empty database with demo data |
 | `ASPNETCORE_URLS` / `Urls` | API | `http://0.0.0.0:8080` |
 | `VITE_API_BASE_URL` | Frontend (build time) | `http://localhost:8080` |
 
@@ -143,6 +159,27 @@ cd backend && dotnet tool restore
 ```bash
 cd backend && dotnet ef migrations add <Name> --project src/FeeLedger.Infrastructure --startup-project src/FeeLedger.Api --output-dir Persistence/Migrations
 ```
+
+## API at a glance
+
+The full contract with request and response shapes is the OpenAPI document at `/openapi/v1.json`
+(browsable at `/scalar` in Development).
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /branches`, `GET /branches`, `GET /branches/{id}` | Create and list branches |
+| `POST /programs`, `GET /programs`, `GET /programs/{id}` | Create a program with its courses; list them |
+| `PATCH /courses/{id}`, `GET /courses/{id}/fee-history` | Change a course fee (new admissions only); its history |
+| `POST /students`, `GET /students`, `GET /students/{id}` | Admit; search, filter and page; the full ledger |
+| `POST /students/{id}/payments` | Take a payment (needs `Idempotency-Key`) |
+| `POST /payments/{id}/reversal` | Reverse a payment once (needs `Idempotency-Key`) |
+| `GET /payments/{id}` | Receipt data |
+| `GET /branches/{id}/collections?date=` | Daily collection report; `&format=csv` downloads it |
+| `GET /health`, `GET /health/live` | PostgreSQL and Redis health; process only |
+
+Request bodies are limited to 64 KB (413 `REQUEST_TOO_LARGE`). Every response carries
+`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`; the
+UI's nginx adds a Content-Security-Policy that allows calls only to the configured API.
 
 ## Taking a payment through the API
 

@@ -69,6 +69,9 @@ internal sealed class GlobalExceptionHandler(
                 StatusCodes.Status400BadRequest, ErrorCodes.BadRequest, "Bad request", "The request body is not valid JSON.", null),
             BadHttpRequestException { InnerException: JsonException json } => (StatusCodes.Status400BadRequest,
                 ErrorCodes.ValidationFailed, "Validation failed", "One or more fields are invalid.", ToErrorDictionary(json)),
+            BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } => (
+                StatusCodes.Status413PayloadTooLarge, ErrorCodes.RequestTooLarge, "Request too large",
+                $"The request is larger than the {RequestHardeningMiddleware.MaxRequestBodyBytes / 1024} KB limit.", null),
             BadHttpRequestException e => (e.StatusCode, ErrorCodes.BadRequest, "Bad request",
                 "The request is missing data or is not in the expected format.", null),
             _ => (StatusCodes.Status500InternalServerError, ErrorCodes.InternalError, "Server error",

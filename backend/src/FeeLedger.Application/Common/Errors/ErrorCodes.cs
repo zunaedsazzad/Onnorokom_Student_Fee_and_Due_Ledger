@@ -13,6 +13,9 @@ public static class ErrorCodes
     public const string ReceivedAtInFuture = "RECEIVED_AT_IN_FUTURE";
     public const string InvalidDate = "INVALID_DATE";
 
+    // 413
+    public const string RequestTooLarge = "REQUEST_TOO_LARGE";
+
     // 404
     public const string NotFound = "NOT_FOUND";
     public const string BranchNotFound = "BRANCH_NOT_FOUND";

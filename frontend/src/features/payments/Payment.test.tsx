@@ -92,6 +92,19 @@ function setup({
         { status: 201 },
       )
     }),
+    mock.post(`${API}/payments/:id/reversal`, () => {
+      const reversed = state.payments[0]!
+      state = ledgerState(state.student.paidAmount - reversed.amount, [
+        { ...reversed, status: 'Reversed' },
+      ])
+      return HttpResponse.json(
+        {
+          reversal: { receiptNo: reversed.receiptNo, amount: reversed.amount },
+          due: state.student.due,
+        },
+        { status: 201 },
+      )
+    }),
   )
   const user = userEvent.setup()
   renderWithProviders(
@@ -107,6 +120,21 @@ const amountInput = () => screen.getByLabelText('Amount (৳)')
 const payButton = () => screen.getByRole('button', { name: 'টাকা নাও' })
 
 describe('Taking a payment', () => {
+  it('drops the "Receipt issued" line once that payment is reversed', async () => {
+    const { user } = setup()
+    await screen.findByRole('form', { name: 'Take payment' })
+    await user.type(amountInput(), '5000')
+    await user.click(payButton())
+    expect(await screen.findByText(/issued for/)).toBeInTheDocument()
+
+    await user.click(await screen.findByRole('button', { name: 'Reverse receipt 0010000042' }))
+    await user.type(screen.getByLabelText('Reason'), 'Wrong student selected')
+    await user.click(screen.getByRole('button', { name: 'Reverse payment' }))
+
+    expect(await screen.findByText('Receipt 0010000042 reversed')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText(/issued for/)).not.toBeInTheDocument())
+  })
+
   it('posts the amount with an idempotency key and refreshes the ledger without a reload', async () => {
     const { user, posted } = setup()
     const form = await screen.findByRole('form', { name: 'Take payment' })

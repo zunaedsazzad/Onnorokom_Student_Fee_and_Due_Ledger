@@ -64,7 +64,7 @@ Requirement IDs (FR-, BR-, NFR-, EX-) refer to that document.
 | P6 | Payments + gap-free receipts + idempotency | 11 Dec | L | ☑ done |
 | P7 | Reversals | 11 Dec | S | ☑ |
 | P8 | Daily collection report | 11 Dec | M | ☑ |
-| P9 | Delivery hardening, demo seed, UI audit | 12 Dec AM | M | ☐ |
+| P9 | Delivery hardening, demo seed, UI audit | 12 Dec AM | M | ☑ |
 | P10 | Bonus: branch due report | 12 Dec AM | S | ☐ |
 | P11 | Bonus: load test on 2 instances + SQL checks | 12 Dec PM | M | ☐ |
 | P12 | Stretch EX features (time-boxed) | 12 Dec PM | — | ☐ |

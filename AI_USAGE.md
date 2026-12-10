@@ -46,6 +46,8 @@
 | P6 payments and receipts | — | A test expected `"5000"` (a JSON string) to be refused as an amount; ASP.NET Core's web JSON defaults read numbers from strings, as on every other endpoint | The test failed with 201; kept the framework behaviour, recorded it in D-44, and the test now uses `"abc"` |
 | P7 reversals | Reversal endpoint with the idempotency check ahead of the 409, one-per-payment index, Reverse button and dialog, concurrency tests | A frontend test's mock server answered a reversal with an empty `{}` body; the success handler read `result.reversal.receiptNo`, threw, and the dialog stayed open, so the test failed for a reason the real API cannot produce | The double-click test failed; the mock now falls through to the realistic 201 body |
 | P8 daily collection report | Report endpoint by branch and Dhaka day, reversals under the original branch, CSV with BOM and formula guard, report screen with print and CSV link | Wrote the frontend tests expecting `Friday 11 December 2026` and `-৳ 2,000`; `Intl` in en-GB writes `Friday, 11 December 2026`, and the money formatter put the minus after the taka sign (`৳ -2,000`), which reads badly | The tests failed; fixed the date expectations, and reversals now render as `−৳ 2,000` in red |
+| P9 hardening and demo seed | Demo seed through the real handlers, request size limit, API and nginx security headers, browser UI audit, README API table | When asked how to run the project (after P6), I said the API loads demo data in Development. Only the setting existed; nothing used it | Found when starting P9; the seed now exists, and the README says exactly what it creates |
+| P9 hardening and demo seed | — | The UI audit found two of my own earlier bugs: negative net cash rendered as `৳ -17,900` (P8), and the P6 "Receipt … issued" line stayed visible after that payment was reversed (P7) | Real-browser audit on seeded data; both fixed, each with a test that fails without the fix |
 
 ## Prompt log
 
@@ -82,3 +84,7 @@
     `GET /branches/{id}/collections?date=` (payments by Dhaka day of receipt, reversals by Dhaka day
     made under the original branch, past days never change), CSV export with a BOM, and the
     দৈনিক collection screen with the date in the URL, print view and CSV download.
+13. **11 Dec:** "Start P9." The result was the demo seed (3 branches, 2 programs, 20 students,
+    payments over two days and two reversals, all through the real handlers), a 64 KB request limit,
+    security headers on the API and the nginx UI, a browser audit of FR-UI-01..06 with two fixes,
+    and a README API table.

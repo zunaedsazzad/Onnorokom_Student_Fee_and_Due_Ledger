@@ -16,6 +16,7 @@ Log.Logger = new LoggerConfiguration()
 try
 {
     var builder = WebApplication.CreateBuilder(args);
+    builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = RequestHardeningMiddleware.MaxRequestBodyBytes);
 
     builder.Host.UseSerilog((context, services, logger) => logger
         .ReadFrom.Configuration(context.Configuration)
@@ -59,6 +60,7 @@ try
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging();
     app.UseExceptionHandler();
+    app.UseMiddleware<RequestHardeningMiddleware>();
     app.UseStatusCodePages();
     app.UseCors(FrontendCorsOptions.PolicyName);
 

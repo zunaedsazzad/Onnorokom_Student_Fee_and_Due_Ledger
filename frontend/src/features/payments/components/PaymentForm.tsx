@@ -71,7 +71,8 @@ export function PaymentForm({ studentId, due, branchId }: Props) {
   return (
     <section className="panel payment-panel" aria-labelledby="take-payment">
       <h2 id="take-payment">টাকা নাও</h2>
-      {lastPayment && (
+      {/* Hidden once the due moves on (another payment or a reversal), so it never goes stale. */}
+      {lastPayment && lastPayment.due === due && (
         <p className="payment-done" role="status">
           Receipt <span className="mono">{lastPayment.receiptNo}</span> issued for{' '}
           <Money amount={lastPayment.payment.amount} />.{' '}

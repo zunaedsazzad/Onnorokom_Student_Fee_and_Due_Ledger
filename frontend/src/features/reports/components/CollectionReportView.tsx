@@ -40,7 +40,7 @@ const reversalColumns: Column<CollectionReversal>[] = [
     align: 'right',
     render: (r) => (
       <span className="amount-negative">
-        −<Money amount={r.amount} />
+        <Money amount={-r.amount} />
       </span>
     ),
   },
