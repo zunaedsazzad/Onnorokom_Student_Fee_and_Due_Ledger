@@ -60,7 +60,7 @@ Requirement IDs (FR-, BR-, NFR-, EX-) refer to that document.
 | P2 | Programs, courses, fee change + history | 10 Dec | M | ☑ done |
 | P3 | Fee calculation engine (C# + TS, shared test vectors) | 10 Dec | S | ☑ done |
 | P4 | Admission | 10–11 Dec | M | ☑ done |
-| P5 | Student list + student details (read side) | 11 Dec | M | ☐ |
+| P5 | Student list + student details (read side) | 11 Dec | M | ☑ done |
 | P6 | Payments + gap-free receipts + idempotency | 11 Dec | L | ☐ |
 | P7 | Reversals | 11 Dec | S | ☐ |
 | P8 | Daily collection report | 11 Dec | M | ☐ |

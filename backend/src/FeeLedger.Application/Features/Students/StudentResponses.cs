@@ -42,6 +42,46 @@ public sealed record StudentCourseResponse(Guid CourseId, string Name, long Fee,
     }
 }
 
+/// <summary>Payment status on the ledger (FR-SD-02).</summary>
+public static class PaymentStatus
+{
+    public const string Active = "Active";
+    public const string Reversed = "Reversed";
+}
+
+/// <summary>One payment on the student's ledger (FR-SD-02). Filled from P6.</summary>
+public sealed record LedgerPaymentResponse(
+    Guid Id,
+    string ReceiptNo,
+    long Amount,
+    DateTimeOffset ReceivedAt,
+    DateTimeOffset RecordedAt,
+    Guid BranchId,
+    string BranchName,
+    string Status,
+    long DueAfter);
+
+/// <summary>One reversal on the student's ledger (FR-SD-03). Filled from P7.</summary>
+public sealed record LedgerReversalResponse(
+    Guid Id,
+    Guid PaymentId,
+    string ReceiptNo,
+    long Amount,
+    string Reason,
+    DateTimeOffset ReversedAt,
+    Guid ReversingBranchId,
+    string ReversingBranchName,
+    long DueAfter);
+
+/// <summary>
+/// <c>GET /students/{id}</c>: the fee snapshot and balance, every payment (newest first) and every
+/// reversal (newest first) (FR-SD-01..03).
+/// </summary>
+public sealed record StudentLedgerResponse(
+    StudentResponse Student,
+    IReadOnlyList<LedgerPaymentResponse> Payments,
+    IReadOnlyList<LedgerReversalResponse> Reversals);
+
 /// <summary>Something the operator should know that did not stop the request (FR-AD-08).</summary>
 public sealed record WarningResponse(string Code, string Message);
 

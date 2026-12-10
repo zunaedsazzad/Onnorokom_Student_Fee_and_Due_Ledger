@@ -46,3 +46,70 @@ export interface AdmitStudentInput {
   discountPercent: number
   branchId: string
 }
+
+/** One row of the student list (FR-SL-01). */
+export interface StudentListItem {
+  id: string
+  registrationNo: string
+  name: string
+  mobile: string
+  programId: string
+  programName: string
+  admissionBranchId: string
+  admissionBranchName: string
+  totalPayable: number
+  paidAmount: number
+  due: number
+  admittedAt: string
+}
+
+export interface Paged<T> {
+  items: T[]
+  page: number
+  size: number
+  totalItems: number
+  totalPages: number
+}
+
+export type StudentSort = 'name' | '-name' | 'due' | '-due' | 'admittedAt' | '-admittedAt'
+
+export interface StudentListQuery {
+  q?: string
+  branchId?: string
+  programId?: string
+  hasDue?: boolean
+  page?: number
+  sort?: StudentSort
+}
+
+export interface LedgerPayment {
+  id: string
+  receiptNo: string
+  amount: number
+  receivedAt: string
+  recordedAt: string
+  branchId: string
+  branchName: string
+  status: 'Active' | 'Reversed'
+  dueAfter: number
+}
+
+export interface LedgerReversal {
+  id: string
+  paymentId: string
+  /** The receipt number of the payment that was reversed. */
+  receiptNo: string
+  amount: number
+  reason: string
+  reversedAt: string
+  reversingBranchId: string
+  reversingBranchName: string
+  dueAfter: number
+}
+
+/** GET /students/{id}: snapshot, balance, payments and reversals (FR-SD-01..03). */
+export interface StudentLedger {
+  student: Student
+  payments: LedgerPayment[]
+  reversals: LedgerReversal[]
+}

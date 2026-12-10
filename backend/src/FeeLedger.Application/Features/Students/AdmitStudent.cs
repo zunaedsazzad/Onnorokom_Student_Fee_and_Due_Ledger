@@ -194,20 +194,3 @@ public sealed class AdmitStudentHandler(
         ];
     }
 }
-
-/// <summary><c>GET /students/{id}</c>: the fee snapshot and balance. P5 adds payments and reversals.</summary>
-public sealed class GetStudentHandler(IAppDbContext db) : IHandler
-{
-    public async Task<StudentResponse> HandleAsync(Guid id, CancellationToken ct)
-    {
-        var student = await db.Students.AsNoTracking().Include(s => s.Courses)
-            .FirstOrDefaultAsync(s => s.Id == id, ct).ConfigureAwait(false)
-            ?? throw StudentErrors.NotFound(id);
-
-        var programName = await db.Programs.Where(p => p.Id == student.ProgramId).Select(p => p.Name)
-            .FirstAsync(ct).ConfigureAwait(false);
-        var branchName = await db.Branches.Where(b => b.Id == student.AdmissionBranchId).Select(b => b.Name)
-            .FirstAsync(ct).ConfigureAwait(false);
-        return StudentResponse.From(student, programName, branchName);
-    }
-}

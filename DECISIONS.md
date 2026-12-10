@@ -322,6 +322,35 @@ _Recorded with P6 (payments). The planned design is in the implementation plan, 
 - **Evidence:** `ConflictException.ForField`, `ConstraintErrors.cs`,
   `BranchTests.Racing_duplicates_give_one_201_and_one_clean_409`, `BranchSetup.test.tsx`.
 
+### D-36 Student list: one paged envelope, digits mean mobile (FR-SL-01..05)
+- **Decision:**
+  - `GET /students` always returns `{ items, page, size, totalItems, totalPages }` (20 per page by
+    default, at most 100; D-15). "List all students" is the same endpoint with no filters.
+  - `q` made only of digits (spaces, dashes and a leading `+` allowed) is a **partial mobile**
+    match; `+880…`/`880…` is read as `0…`, so a pasted international number still finds the
+    student. Anything else is a **case-insensitive partial name** match, with spaces collapsed like
+    stored names. Both are `LIKE '%…%'`, served by the trigram indexes on `lower(name)` and
+    `mobile`. `%`, `_` and `\` typed in the search are matched literally.
+  - Filters `branchId` (admission branch), `programId` and `hasDue` (`true` = due > 0, `false` =
+    fully paid) combine with the search.
+  - `sort` is one of `name`, `due`, `admittedAt`, each with an optional `-` for descending; the
+    default is `name`. Every sort ends with the id, so equal names or dues never repeat or skip a
+    row between pages. An unknown `sort` or a search over 100 characters is a 400 with the field
+    named: unlike page numbers, these only come from code, so a bad value is a bug to surface.
+- **Why:** One envelope keeps every list screen the same. Splitting on "all digits" avoids a
+  separate search-type control and matches how front-desk staff search.
+- **Evidence:** `ListStudents.cs`, `StudentListTests` (search, wildcards, filters, each sort,
+  stable paging, clamping).
+
+### D-37 The ledger response is fixed before payments exist (FR-SD-01..03)
+- **Decision:** `GET /students/{id}` returns `{ student, payments, reversals }`. Payments carry
+  receipt number, amount, received and recorded time, branch, status (`Active`/`Reversed`) and the
+  due after the payment; reversals carry the original receipt, amount, reason, time, reversing
+  branch and due after. Until P6/P7 both lists are empty.
+- **Why:** The details screen and its tests are built once against the final shape; P6 and P7 only
+  fill the lists.
+- **Evidence:** `StudentResponses.cs`, `StudentLedger.test.tsx`.
+
 ### D-15 Paging clamps instead of rejecting
 - **Decision:** `page` below 1 becomes 1. `size` is clamped to 1–100 (default 20, FR-SL-04).
 - **Why:** A stale or hand-edited link should still show a page, not an error.
@@ -379,6 +408,17 @@ _Recorded with P6 (payments). The planned design is in the implementation plan, 
   concatenation, never `new Date(localValue)`.
 - **Why:** `new Date` would apply the cashier computer's own time zone.
 - **Evidence:** `shared/lib/dhakaInput.ts` and its tests.
+
+### D-38 List state lives in the URL (FR-SL-04/05, FR-DR-05)
+- **Decision:** Search, branch, program, "due > 0 only", sort and page are URL search parameters
+  (`/students?q=rahim&hasDue=true&sort=-due&page=2`), and the page reads its state only from the
+  URL. Changing anything but the page goes back to page 1. The search waits 300 ms after typing
+  stops and replaces the history entry instead of adding one per keystroke. The previous page stays
+  on screen while the next one loads.
+- **Why:** A filtered list can be bookmarked, shared, and linked from the due report (P9), and the
+  back button returns to the same list after opening a student.
+- **Evidence:** `useStudentListParams.ts`,
+  `StudentList.test.tsx > restores search, filters, sort and page from a shared link`.
 
 ## 10. Testing
 

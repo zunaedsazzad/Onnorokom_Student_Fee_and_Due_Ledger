@@ -28,6 +28,8 @@ public class AdmissionTests(ApiFactory factory) : ApiTestBase(factory)
 
     private sealed record AdmissionDto(StudentDto Student, List<WarningDto> Warnings);
 
+    private sealed record LedgerDto(StudentDto Student, List<JsonElement> Payments, List<JsonElement> Reversals);
+
     private sealed record VectorLine(long Fee, long Discount, long Payable);
 
     private sealed record VectorExpected(long TotalFee, long TotalDiscount, long TotalPayable, List<VectorLine> Lines);
@@ -82,7 +84,10 @@ public class AdmissionTests(ApiFactory factory) : ApiTestBase(factory)
         Assert.Equal([900L, 750L, 1050L], student.Courses.Select(c => c.Discount));
         Assert.Equal(ApiFactory.DefaultNow, student.AdmittedAt);
 
-        var fetched = await (await Client.GetAsync(response.Headers.Location)).ShouldBeAsync<StudentDto>(HttpStatusCode.OK);
+        var ledger = await (await Client.GetAsync(response.Headers.Location)).ShouldBeAsync<LedgerDto>(HttpStatusCode.OK);
+        var fetched = ledger.Student;
+        Assert.Empty(ledger.Payments);
+        Assert.Empty(ledger.Reversals);
         Assert.Equal(student with { Courses = null! }, fetched with { Courses = null! });
         Assert.Equal(student.Courses, fetched.Courses);
     }
@@ -98,8 +103,8 @@ public class AdmissionTests(ApiFactory factory) : ApiTestBase(factory)
             new { fee = 9000 }, HttpAssertions.Json);
         Assert.Equal(HttpStatusCode.OK, patch.StatusCode);
 
-        var after = await (await Client.GetAsync(new Uri($"/students/{student.Id}", UriKind.Relative)))
-            .ShouldBeAsync<StudentDto>(HttpStatusCode.OK);
+        var after = (await (await Client.GetAsync(new Uri($"/students/{student.Id}", UriKind.Relative)))
+            .ShouldBeAsync<LedgerDto>(HttpStatusCode.OK)).Student;
         Assert.Equal(6000, after.Courses[0].Fee);
         Assert.Equal(student.TotalPayable, after.TotalPayable);
 
