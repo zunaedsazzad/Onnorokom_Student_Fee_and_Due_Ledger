@@ -485,3 +485,102 @@ input {
   background: #fef3f2;
   color: var(--danger);
 }
+
+/* Payments */
+.payment-panel {
+  margin: 1rem 0;
+}
+.current-due {
+  margin: 0;
+}
+.input-with-action {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.payment-done {
+  background: #ecfdf3;
+  border: 1px solid #abefc6;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+}
+
+/* Receipt (A5 when printed) */
+.receipt-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 148mm;
+  margin: 0 auto 1rem;
+}
+.receipt {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem 1.5rem;
+  max-width: 148mm;
+  margin: 0 auto;
+}
+.receipt-header {
+  border-bottom: 2px solid #1f2933;
+  margin-bottom: 0.75rem;
+}
+.receipt-header h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.receipt-header p {
+  margin: 0.25rem 0 0.5rem;
+}
+.receipt-fields {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+.receipt-fields > div {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+}
+.receipt-fields dt {
+  color: #475467;
+}
+.receipt-fields dd {
+  margin: 0;
+}
+.receipt-amount dd {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.receipt-reversed {
+  color: var(--danger);
+  font-weight: 600;
+}
+.receipt-footer {
+  margin-top: 2.5rem;
+  text-align: right;
+}
+
+@media print {
+  @page {
+    size: A5;
+    margin: 10mm;
+  }
+  body,
+  :root {
+    background: #fff;
+  }
+  .app-header,
+  .no-print,
+  .toast-stack {
+    display: none !important;
+  }
+  .app-main {
+    padding: 0;
+    max-width: none;
+  }
+  .receipt {
+    border: 0;
+    padding: 0;
+    max-width: none;
+  }
+}

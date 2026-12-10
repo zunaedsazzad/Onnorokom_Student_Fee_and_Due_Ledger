@@ -1,4 +1,5 @@
 using FeeLedger.Domain.Branches;
+using FeeLedger.Domain.Ledger;
 using FeeLedger.Domain.Programs;
 using FeeLedger.Domain.Students;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,8 @@ public interface IAppDbContext
     DbSet<CourseFeeChange> CourseFeeChanges { get; }
 
     DbSet<Student> Students { get; }
+
+    DbSet<Payment> Payments { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

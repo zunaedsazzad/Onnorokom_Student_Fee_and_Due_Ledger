@@ -272,9 +272,83 @@ alternatives considered), and **Evidence** (the code or test that proves it).
   `AdmissionTests.A_failed_admission_does_not_use_up_a_serial`,
   `AdmissionTests.Registration_serials_are_consecutive_per_branch_and_restart_each_dhaka_year`.
 
+### D-39 Receipt serials come from a locked counter row (FR-RC-02/03, BR-12; requirements-doc decision "Receipt counter")
+- **Decision:** Each branch has one `branch_receipt_counters` row. A payment takes its serial with
+  `UPDATE branch_receipt_counters SET last_serial = last_serial + 1 WHERE branch_id = @b RETURNING
+  last_serial`, **inside the payment transaction**, after every check that can refuse the payment.
+  The receipt is `{branchCode:000}{serial:0000000}`. `payments` has two unique indexes, on
+  `receipt_no` and on `(branch_id, serial)`, and the counter has `CHECK (last_serial <= 9999999)`;
+  the 10,000,000th payment at one branch gets 422 `RECEIPT_SERIES_EXHAUSTED`.
+- **Why:** A refused or failed payment rolls back and returns its number, so serials stay
+  consecutive. The row lock serialises one branch's payments across API instances. Taking the
+  serial last keeps that lock as short as possible.
+- **Rejected:** A PostgreSQL `SEQUENCE` and Redis `INCR`: both hand out numbers outside the
+  transaction, so a rollback leaves a gap.
+- **Evidence:** `Infrastructure/Persistence/LedgerLocks.cs`,
+  `PaymentConcurrencyTests.Receipts_stay_gap_free_when_failing_and_successful_payments_interleave`,
+  `PaymentTests.An_amount_above_the_due_returns_422_stating_the_due_and_uses_no_receipt_number`,
+  `PaymentTests.A_full_receipt_series_returns_422_and_takes_no_money`.
+
+### D-40 Lock order: the student row first, then the branch counter (NFR-01, BR-08; requirements-doc decision "Locking")
+- **Decision:** A payment runs in one READ COMMITTED transaction:
+  1. `SELECT … FROM students WHERE id = @id FOR UPDATE` (404 if none).
+  2. Look the idempotency key up in `payments` (replay or refuse).
+  3. Check the received time (BR-10, BR-14), the branch (404) and `amount ≤ due` (422).
+  4. Take the receipt serial (D-39), insert the payment, add the amount to `paid_amount`, commit.
+
+  Reversals (P7) take the same two locks in the same order. All locking SQL sits in
+  `LedgerLocks.cs`, behind `ILedgerLocks`.
+- **Why:** Two cashiers paying for one student queue on the student row, so the second one sees
+  the first one's payment and gets a correct 422. A fixed order means no two transactions can wait
+  on each other in a cycle, so there are no deadlocks.
+- **Rejected:** Optimistic concurrency (D-29) for money: under contention most cashiers would get
+  "try again". SERIALIZABLE isolation: the same retries, with nothing gained over one row lock.
+- **Evidence:** `PaymentConcurrencyTests.Fifty_simultaneous_payments_never_collect_more_than_the_payable`
+  (50 requests at once against a 15,300 due: exactly 34 × 450 succeed, 16 get 422, receipts 1–34).
+
+### D-41 `paid_amount` is stored on the student, and each payment keeps `due_after` (BR-07)
+- **Decision:** `students.paid_amount` changes in the same locked transaction as each payment (and
+  reversal, P7). `CHECK (paid_amount BETWEEN 0 AND total_payable)` stays as the last line of
+  defence, and `due` is a generated column. Each payment also stores `due_after`, the due right after
+  it.
+- **Why:** Reading the due is one indexed row, not a sum over payments, which the student list and
+  the due report need. `due_after` lets a replay return exactly the original response and lets a
+  receipt print "Due after this payment" without recomputing history.
+- **Evidence:** `StudentConfiguration.PaidAmountRangeCheck`, `Domain/Ledger/Payment.cs`,
+  `PaymentTests.Resending_a_key_returns_the_original_response_with_200_and_no_second_payment`.
+
 ## 5. Idempotency
 
-_Recorded with P6 (payments). The planned design is in the implementation plan, §3.3._
+### D-42 Idempotency keys: required, fingerprinted, permanent in the database (FR-PY-08, FR-UI-02)
+- **Decision:**
+  - `POST /students/{id}/payments` **requires** an `Idempotency-Key` header of 1–64 visible ASCII
+    characters (a UUID fits). Missing or unusable gives 400 `IDEMPOTENCY_KEY_REQUIRED`, checked
+    before the body.
+  - The request is fingerprinted: SHA-256 of student, amount, `receivedAt` (as a UTC instant, or
+    "none") and branch. Writing the same instant as `+06:00` or `Z` is the same request.
+  - **Same key, same request:** 200 with the original body, byte for byte, and the header
+    `Idempotent-Replayed: true`. The first request got 201.
+  - **Same key, different request** (another amount, another student): 422 `IDEMPOTENCY_KEY_REUSED`.
+  - The truth is the unique `payments.idempotency_key` column, kept forever. Redis holds
+    `idem:payment:{key}` → fingerprint + response for 24 h as a fast path. It is written only after
+    commit.
+  - Only successful payments store their key. A refused request (422 over-due, 400 future time)
+    leaves nothing behind, so fixing the input and resending with the same key is evaluated afresh.
+  - A replay never re-checks the time rules: a retry three days later still returns what happened.
+  - The same key racing on two students: one insert wins; the other hits the unique index, re-reads
+    the stored payment and gets 422.
+- **Why:** A cashier's retry after a dropped response must never charge twice, and a client bug that
+  reuses a key for different money must be loud, not silently answered with someone else's receipt.
+  Requiring the header (rather than generating one server-side) is the only way the server can tell
+  a retry from a second payment.
+- **Rejected:** Treating a missing key as "not idempotent": a client that forgets it would lose
+  double-charge protection without noticing. Keeping keys only in Redis: a retry after 24 h, or
+  after Redis restarts, would charge again.
+- **Evidence:** `Application/Features/Payments/RecordPayment.cs`, `Common/Idempotency/IdempotencyKey.cs`,
+  `PaymentTests.Resending_a_key_returns_the_original_response_with_200_and_no_second_payment`,
+  `PaymentTests.Reusing_a_key_for_a_different_payment_returns_422`,
+  `PaymentConcurrencyTests.The_same_key_sent_ten_times_at_once_creates_one_payment`,
+  `PaymentConcurrencyTests.The_same_key_racing_on_two_students_pays_only_one`.
 
 ## 6. Time and reporting
 
@@ -293,6 +367,18 @@ _Recorded with P6 (payments). The planned design is in the implementation plan, 
 - **Why:** Output is unambiguous and matches what cashiers read. Never guessing the time zone of
   input removes a whole class of off-by-6-hours bugs.
 - **Evidence:** `Api/Infrastructure/Json/DhakaDateTimeOffsetConverter.cs`, `JsonTimeTests`.
+
+### D-43 Backdating: today or yesterday in Dhaka, never the future (BR-10, BR-14; requirements-doc decision "Backdated receivedAt")
+- **Decision:** `receivedAt` is optional and defaults to the server time. When sent, it must carry
+  an offset (D-13), must not be later than now (400 `RECEIVED_AT_IN_FUTURE`) and its **Dhaka date**
+  must be today or yesterday (422 `RECEIVED_AT_TOO_OLD`). So at 00:30 on 10 Dec in Dhaka (still 9 Dec
+  in UTC), 9 Dec 00:00 is allowed and 8 Dec 23:59:59 is not.
+- **Why:** A cashier who forgot to enter last evening's cash can still do it the next morning, but
+  older days, whose collection reports may already be printed, cannot be changed quietly. "Future"
+  is a 400 because the value can never be right; "too old" is a 422 because it is a business limit
+  that could change (with day close, EX-06, it would become "not a closed day").
+- **Evidence:** `PaymentTests.Backdating_allows_yesterday_from_midnight_dhaka_but_not_the_day_before`,
+  `PaymentTests.A_received_time_in_the_future_returns_400_but_now_is_fine`.
 
 ## 7. API contract choices
 
@@ -351,6 +437,20 @@ _Recorded with P6 (payments). The planned design is in the implementation plan, 
   fill the lists.
 - **Evidence:** `StudentResponses.cs`, `StudentLedger.test.tsx`.
 
+### D-44 Payments: branch in the body, append-only routes (FR-PY-05, FR-PY-06; requirements-doc decision "Payment branch input")
+- **Decision:**
+  - The paying branch is `branchId` in the JSON body: the branch in the top dropdown. It decides
+    the receipt prefix and the collection report, whatever the student's admission branch.
+  - `201` carries `{ payment, receiptNo, due }`, where `due` is the due right after this payment,
+    and `Location: /payments/{id}`. `GET /payments/{id}` returns the receipt data.
+  - Payments have no PUT, PATCH or DELETE route; those methods get 405 from routing.
+  - Amounts written as JSON strings (`"5000"`) are accepted, like every other number in this API
+    (ASP.NET Core's web JSON defaults); a non-number is a field error.
+- **Why:** The same body shape as admission (D-33), and the branch is plainly visible in every
+  request log. No route exists that could edit money, so none can be misused.
+- **Evidence:** `PaymentTests.A_payment_at_another_branch_belongs_to_that_branch_and_its_receipt_series`,
+  `PaymentTests.Payments_cannot_be_edited_or_deleted`, `PaymentTests.The_receipt_has_everything_a_printout_needs`.
+
 ### D-15 Paging clamps instead of rejecting
 - **Decision:** `page` below 1 becomes 1. `size` is clamped to 1–100 (default 20, FR-SL-04).
 - **Why:** A stale or hand-edited link should still show a page, not an error.
@@ -374,8 +474,10 @@ _Recorded with P6 (payments). The planned design is in the implementation plan, 
   | --- | --- | --- | --- |
   | `branches:all` | `GET /branches` | 10 min | after a branch insert commits |
   | `programs:all` | `GET /programs` (courses + current fees) | 10 min | after a program insert or a real fee change commits |
+  | `idem:payment:{key}` | request fingerprint + the payment response | 24 h | never; written after commit (D-42) |
 
-  P6 adds the idempotency responses. Keys live in `CacheKeys.cs`.
+  Keys live in `CacheKeys.cs`. With Redis down, payments still work: replays come from the
+  database (`PaymentConcurrencyTests.Payments_stay_correct_when_redis_is_down`).
 - **Why:** The branch list is read on every page load (the top dropdown) and almost never changes.
   Deleting the key **after** commit means the next read sees the new branch.
 - **Trade-off:** A read that started before the commit can re-cache the old list just after the
@@ -420,6 +522,21 @@ _Recorded with P6 (payments). The planned design is in the implementation plan, 
 - **Evidence:** `useStudentListParams.ts`,
   `StudentList.test.tsx > restores search, filters, sort and page from a shared link`.
 
+### D-45 The টাকা নাও form and the printable receipt (FR-SD-04/06/07, FR-RC-05)
+- **Decision:**
+  - The form sits on the student page behind the branch gate (FR-BR-05). It shows the current due
+    and the paying branch, has a **Pay full due** button, accepts "1,500" as typed, and mirrors the
+    server's amount and time rules so most mistakes never reach the server.
+  - The optional received time is a `datetime-local` read as Dhaka time (D-19), limited to
+    yesterday 00:00 … now.
+  - Success: toast "Receipt 0010000042 issued", a link to print it, and every `students` query is
+    refetched, so the balance and the payments table update without a reload.
+  - The receipt is its own route, `/receipts/:paymentId`, with print styles for A5 that hide the
+    app header and buttons. Receipt numbers in the payments table link to it.
+- **Why:** A cashier prints straight after taking money; a separate route also lets them reprint
+  any receipt later from the ledger.
+- **Evidence:** `features/payments/Payment.test.tsx`, `features/payments/Receipt.test.tsx`.
+
 ## 10. Testing
 
 ### D-20 Integration tests on real PostgreSQL and Redis
@@ -448,6 +565,11 @@ _Recorded with P6 (payments). The planned design is in the implementation plan, 
 - **Sequential integration tests:** they share one API host and database and run one after
   another. That is simpler and deterministic, but slower than parallel databases per test class.
 - **Probe routes live in the test assembly only.** They are never mapped in the real app.
+- **One counter row per branch serialises that branch's payments.** Simple and provably gap-free;
+  the cost is that payments at one branch commit one after another. A branch takes a few payments a
+  minute, so this is far below any limit (the P11 load test measures it).
+- **Idempotency keys are global, not per student.** A client must not reuse a key across students;
+  doing so is refused (422), never mis-answered.
 
 ## 12. What changes in production
 

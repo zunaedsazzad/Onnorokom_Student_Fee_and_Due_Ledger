@@ -42,6 +42,8 @@
 | P5 student list and details | Paged search with filters and sorts, ledger endpoint, list page with URL state, details page | Gave the balance `<dl>` an `aria-label` and expected a "list" role; a `<dl>` has no such role, so screen readers would not announce the label | A UI test could not find it by role; wrapped it in a labelled section |
 | P0 foundation (found after P5) | — | The API Dockerfile never copied `backend/.editorconfig`, so inside the image the EF migrations were not treated as generated code and analyzer rule CA1861 (warnings are errors) failed the publish from P2's first migration onward; local and CI builds have the file and passed | The CI Docker image job failed; reproduced with `docker compose build`, fixed by copying `.editorconfig` into the build stage |
 | P5 student list and details (found after P5) | — | The search test waited for the URL to change and then checked the last request at once; the request goes out a render later, so on a slow CI runner it still saw the page-load request (`page: '3'` instead of `q: 'rah'`). It never failed locally, even on one busy core | Frontend CI job failed on one push; the log showed the assertion; the test now waits for the request itself |
+| P6 payments and receipts | Locked payment transaction with gap-free receipts, idempotency with a Redis fast path, receipt endpoint, টাকা নাও form and printable receipt, concurrency tests | Bound the `Idempotency-Key` header as a required `string`, so a missing header would have failed at parameter binding with a generic 400 `BAD_REQUEST`, before the filter that returns `IDEMPOTENCY_KEY_REQUIRED` | Self-review of the endpoint before running tests; made the parameter optional so the filter decides, and `A_missing_or_unusable_idempotency_key_returns_400` now covers it |
+| P6 payments and receipts | — | A test expected `"5000"` (a JSON string) to be refused as an amount; ASP.NET Core's web JSON defaults read numbers from strings, as on every other endpoint | The test failed with 201; kept the framework behaviour, recorded it in D-44, and the test now uses `"abc"` |
 
 ## Prompt log
 
@@ -62,3 +64,10 @@
    live fee preview.
 8. **10 Dec:** "Start P5." The result was the student list (search by name or mobile, filters,
    sorting and paging, all kept in the URL) and the student details page with the full ledger.
+9. **11 Dec:** "There is an issue in CI/docker image. Fix the issue." The result was two fixes:
+   the API image now copies `.editorconfig` (its build failed on analyzer rules), and a
+   timing-sensitive student-search test now waits for its request.
+10. **11 Dec:** "Start P6." The result was payments: `POST /students/{id}/payments` with a student
+    row lock, gap-free per-branch receipt numbers, required idempotency keys (replay 200, reuse 422)
+    and backdating limits; `GET /payments/{id}`; the টাকা নাও form and the printable A5 receipt;
+    and concurrency tests for over-collection, gap-free receipts, duplicate keys and Redis down.

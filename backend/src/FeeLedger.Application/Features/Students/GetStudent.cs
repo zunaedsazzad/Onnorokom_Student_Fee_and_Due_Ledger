@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FeeLedger.Application.Features.Students;
 
 /// <summary>
-/// <c>GET /students/{id}</c>: the full ledger (FR-SD-01..03). Payments and reversals are empty
-/// lists until P6/P7 add those tables; the response shape is fixed now so the screen is built once.
+/// <c>GET /students/{id}</c>: the full ledger (FR-SD-01..03). Payments are listed in the order they
+/// were recorded, newest first. Reversals stay an empty list until P7 adds that table.
 /// </summary>
 public sealed class GetStudentHandler(IAppDbContext db) : IHandler
 {
@@ -23,6 +23,15 @@ public sealed class GetStudentHandler(IAppDbContext db) : IHandler
                 select new { Program = p.Name, Branch = b.Name })
             .FirstAsync(ct).ConfigureAwait(false);
 
-        return new StudentLedgerResponse(StudentResponse.From(student, names.Program, names.Branch), [], []);
+        var payments = await (
+                from p in db.Payments.AsNoTracking()
+                join b in db.Branches on p.BranchId equals b.Id
+                where p.StudentId == id
+                orderby p.RecordedAt descending, p.ReceivedAt descending, p.Id descending
+                select new LedgerPaymentResponse(p.Id, p.ReceiptNo, p.Amount, p.ReceivedAt, p.RecordedAt, p.BranchId,
+                    b.Name, PaymentStatus.Active, p.DueAfter))
+            .ToListAsync(ct).ConfigureAwait(false);
+
+        return new StudentLedgerResponse(StudentResponse.From(student, names.Program, names.Branch), payments, []);
     }
 }

@@ -120,4 +120,25 @@ public sealed class Student : Entity
 
         return student;
     }
+
+    /// <summary>
+    /// Adds a payment to <see cref="PaidAmount"/>. Only <see cref="Ledger.Payment.Record"/> calls
+    /// this, under the student's row lock. The amount may never exceed the due (BR-07, BR-08); the
+    /// handler checks first for a friendly 422, and the database CHECK is the last line of defence.
+    /// </summary>
+    internal void ApplyPayment(long amount)
+    {
+        if (amount <= 0)
+        {
+            throw new DomainException("A payment must be more than 0 taka.");
+        }
+
+        if (amount > Due)
+        {
+            throw new DomainException($"Amount {amount} is more than the current due of {Due}.");
+        }
+
+        PaidAmount += amount;
+        Due = TotalPayable - PaidAmount;
+    }
 }

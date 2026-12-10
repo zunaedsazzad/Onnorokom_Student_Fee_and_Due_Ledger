@@ -1,4 +1,6 @@
 import { Link } from 'react-router'
+import { RequireBranch } from '@/features/branches/RequireBranch'
+import { PaymentForm } from '@/features/payments/components/PaymentForm'
 import { DataTable, type Column } from '@/shared/ui/DataTable'
 import { DateTime } from '@/shared/ui/DateTime'
 import { Money } from '@/shared/ui/Money'
@@ -6,7 +8,15 @@ import type { LedgerPayment, LedgerReversal, StudentLedger } from '../types'
 import { FeeBreakdownTable } from './FeeBreakdownTable'
 
 const paymentColumns: Column<LedgerPayment>[] = [
-  { key: 'receipt', header: 'Receipt', render: (p) => <span className="mono">{p.receiptNo}</span> },
+  {
+    key: 'receipt',
+    header: 'Receipt',
+    render: (p) => (
+      <Link className="mono" to={`/receipts/${p.id}`} title="Open the printable receipt">
+        {p.receiptNo}
+      </Link>
+    ),
+  },
   { key: 'amount', header: 'Amount', align: 'right', render: (p) => <Money amount={p.amount} /> },
   { key: 'receivedAt', header: 'Received', render: (p) => <DateTime value={p.receivedAt} /> },
   { key: 'branch', header: 'Branch', render: (p) => p.branchName },
@@ -72,6 +82,10 @@ export function StudentLedgerView({ ledger }: { ledger: StudentLedger }) {
           </div>
         </dl>
       </section>
+
+      <RequireBranch>
+        {(branchId) => <PaymentForm studentId={student.id} due={student.due} branchId={branchId} />}
+      </RequireBranch>
 
       <section className="panel" aria-labelledby="ledger-courses">
         <h2 id="ledger-courses">Courses</h2>

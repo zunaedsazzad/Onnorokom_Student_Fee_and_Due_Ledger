@@ -3,6 +3,7 @@ using FeeLedger.Api.Endpoints;
 using FeeLedger.Api.Infrastructure;
 using FeeLedger.Api.Infrastructure.Json;
 using FeeLedger.Application;
+using FeeLedger.Application.Common.Idempotency;
 using FeeLedger.Infrastructure;
 using FeeLedger.Infrastructure.Persistence;
 using Scalar.AspNetCore;
@@ -49,7 +50,7 @@ try
         .WithOrigins(cors.AllowedOrigins)
         .AllowAnyHeader()
         .AllowAnyMethod()
-        .WithExposedHeaders(CorrelationIdMiddleware.HeaderName)));
+        .WithExposedHeaders(CorrelationIdMiddleware.HeaderName, IdempotencyKey.ReplayedHeaderName)));
 
     builder.Services.AddOpenApi();
 

@@ -3,6 +3,7 @@ import { AppLayout } from './layout/AppLayout'
 import { AdmissionPage } from '@/pages/AdmissionPage'
 import { CollectionsPage } from '@/pages/CollectionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { ReceiptPage } from '@/pages/ReceiptPage'
 import { SetupPage } from '@/pages/SetupPage'
 import { StudentDetailPage } from '@/pages/StudentDetailPage'
 import { StudentsPage } from '@/pages/StudentsPage'
@@ -16,6 +17,7 @@ export const router = createBrowserRouter([
       { path: 'admission', element: <AdmissionPage /> },
       { path: 'students', element: <StudentsPage /> },
       { path: 'students/:studentId', element: <StudentDetailPage /> },
+      { path: 'receipts/:paymentId', element: <ReceiptPage /> },
       { path: 'collections', element: <CollectionsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

@@ -77,6 +77,95 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FeeLedger.Domain.Ledger.Payment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<long>("DueAfter")
+                        .HasColumnType("bigint")
+                        .HasColumnName("due_after");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<string>("ReceiptNo")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character(10)")
+                        .HasColumnName("receipt_no")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<string>("RequestFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("request_fingerprint")
+                        .IsFixedLength();
+
+                    b.Property<long>("Serial")
+                        .HasColumnType("bigint")
+                        .HasColumnName("serial");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payments");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_payments_idempotency_key");
+
+                    b.HasIndex("ReceiptNo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_payments_receipt_no");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_payments_student_id");
+
+                    b.HasIndex("BranchId", "ReceivedAt")
+                        .HasDatabaseName("ix_payments_branch_id_received_at");
+
+                    b.HasIndex("BranchId", "Serial")
+                        .IsUnique()
+                        .HasDatabaseName("ux_payments_branch_id_serial");
+
+                    b.ToTable("payments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_payments_amount_positive", "amount > 0");
+
+                            t.HasCheckConstraint("ck_payments_due_after_not_negative", "due_after >= 0");
+
+                            t.HasCheckConstraint("ck_payments_receipt_no_format", "receipt_no ~ '^[0-9]{10}$'");
+
+                            t.HasCheckConstraint("ck_payments_received_before_recorded", "received_at <= recorded_at");
+
+                            t.HasCheckConstraint("ck_payments_serial_range", "serial BETWEEN 1 AND 9999999");
+                        });
+                });
+
             modelBuilder.Entity("FeeLedger.Domain.Programs.AcademicProgram", b =>
                 {
                     b.Property<Guid>("Id")
@@ -370,6 +459,23 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_branch_receipt_counters_branches_branch_id");
+                });
+
+            modelBuilder.Entity("FeeLedger.Domain.Ledger.Payment", b =>
+                {
+                    b.HasOne("FeeLedger.Domain.Branches.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payments_branches_branch_id");
+
+                    b.HasOne("FeeLedger.Domain.Students.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payments_students_student_id");
                 });
 
             modelBuilder.Entity("FeeLedger.Domain.Programs.Course", b =>

@@ -22,6 +22,8 @@ internal static class ConstraintErrors
             "This branch has used all 99,999 registration numbers for this year."),
         [StudentConfiguration.PaidAmountRangeCheck] = new(ErrorCodes.AmountExceedsDue,
             "The amount is more than the student's current due."),
+        [BranchReceiptCounterConfiguration.SerialRangeCheck] = new(ErrorCodes.ReceiptSeriesExhausted,
+            "This branch has used all 9,999,999 receipt numbers."),
     };
 
     public static bool TryGet(string? constraintName, out ConstraintError error)

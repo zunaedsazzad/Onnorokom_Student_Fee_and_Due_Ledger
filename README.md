@@ -144,6 +144,28 @@ cd backend && dotnet tool restore
 cd backend && dotnet ef migrations add <Name> --project src/FeeLedger.Infrastructure --startup-project src/FeeLedger.Api --output-dir Persistence/Migrations
 ```
 
+## Taking a payment through the API
+
+`POST /students/{studentId}/payments` **requires an `Idempotency-Key` header**: a new unique value
+(a UUID is fine) for each payment, and the same value again only when retrying that payment.
+Without it the API answers 400 `IDEMPOTENCY_KEY_REQUIRED`.
+
+```bash
+curl -i http://localhost:8080/students/<studentId>/payments \
+  -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"amount": 5000, "branchId": "<branchId>"}'
+```
+
+- **201:** `{ payment, receiptNo, due }` and `Location: /payments/{id}`.
+- **Same key, same body again:** 200 with the identical response and no second payment.
+- **Same key, different body:** 422 `IDEMPOTENCY_KEY_REUSED`.
+- **More than the due:** 422 `AMOUNT_EXCEEDS_DUE`.
+
+`receivedAt` is optional; when sent it needs an offset (`2026-12-10T11:30:00+06:00`) and may be at
+most one day back in Dhaka time. `GET /payments/{id}` returns the receipt data. See DECISIONS
+D-39 to D-44.
+
 ## API errors
 
 Every error is RFC 7807 `application/problem+json` with a stable `code`, a plain-language `detail`,

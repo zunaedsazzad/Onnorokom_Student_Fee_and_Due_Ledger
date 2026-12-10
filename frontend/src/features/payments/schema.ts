@@ -1,0 +1,64 @@
+import { z } from 'zod'
+import { dhakaLocalToIso, dhakaNowLocal } from '@/shared/lib/dhakaInput'
+import { dhakaDate } from '@/shared/lib/time'
+
+const DAY_MS = 24 * 60 * 60 * 1000
+const LOCAL_VALUE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/
+
+/**
+ * Earliest and latest `datetime-local` values the server accepts (BR-10, BR-14): from yesterday
+ * 00:00 to now, both as Dhaka wall-clock time. Bangladesh has no DST, so yesterday is now − 24 h.
+ */
+export function receivedAtRange(now: Date = new Date()): { min: string; max: string } {
+  return { min: `${dhakaDate(new Date(now.getTime() - DAY_MS))}T00:00`, max: dhakaNowLocal(now) }
+}
+
+/**
+ * The টাকা নাও form, mirroring the server rules (NFR-09); the server stays the authority.
+ * `amount` accepts "1,500" as typed by a cashier. `receivedAt` empty means "now".
+ */
+export function paymentSchema(due: number, now: () => Date = () => new Date()) {
+  return z.object({
+    amount: z
+      .string()
+      .trim()
+      .min(1, 'Amount is required.')
+      .transform((value, ctx) => {
+        const plain = value.replace(/,/g, '')
+        const issue = (message: string) => {
+          ctx.addIssue({ code: 'custom', message })
+          return z.NEVER
+        }
+        if (!/^-?\d+(\.\d+)?$/.test(plain)) return issue('Amount must be a number.')
+        const amount = Number(plain)
+        if (!Number.isInteger(amount)) return issue('Amount must be a whole number of taka.')
+        if (amount <= 0) return issue('Amount must be more than 0.')
+        if (amount > due) return issue(`Amount ${amount} is more than the current due of ${due}.`)
+        return amount
+      }),
+    receivedAt: z
+      .string()
+      .trim()
+      .transform((value, ctx) => {
+        if (value === '') return null
+        if (!LOCAL_VALUE.test(value)) {
+          ctx.addIssue({ code: 'custom', message: 'Enter a date and time.' })
+          return z.NEVER
+        }
+        const { min, max } = receivedAtRange(now())
+        const minute = value.slice(0, 16)
+        if (minute > max) {
+          ctx.addIssue({ code: 'custom', message: 'Received time cannot be in the future.' })
+          return z.NEVER
+        }
+        if (minute < min) {
+          ctx.addIssue({ code: 'custom', message: 'Received time can only be today or yesterday.' })
+          return z.NEVER
+        }
+        return dhakaLocalToIso(value)
+      }),
+  })
+}
+
+export type PaymentForm = z.input<ReturnType<typeof paymentSchema>>
+export type PaymentValues = z.output<ReturnType<typeof paymentSchema>>
