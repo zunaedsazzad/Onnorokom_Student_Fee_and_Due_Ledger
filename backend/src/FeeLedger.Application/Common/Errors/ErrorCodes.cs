@@ -37,6 +37,10 @@ public static class ErrorCodes
     public const string ReceivedAtTooOld = "RECEIVED_AT_TOO_OLD";
     public const string IdempotencyKeyReused = "IDEMPOTENCY_KEY_REUSED";
     public const string ReceiptSeriesExhausted = "RECEIPT_SERIES_EXHAUSTED";
+    public const string RegistrationSeriesExhausted = "REGISTRATION_SERIES_EXHAUSTED";
+
+    // Warnings (returned with a success response, never as an error)
+    public const string DuplicateMobileInProgram = "DUPLICATE_MOBILE_IN_PROGRAM";
 
     // 500
     public const string InternalError = "INTERNAL_ERROR";

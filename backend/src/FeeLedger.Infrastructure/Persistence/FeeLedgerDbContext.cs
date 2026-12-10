@@ -1,6 +1,7 @@
 using FeeLedger.Application.Common.Abstractions;
 using FeeLedger.Domain.Branches;
 using FeeLedger.Domain.Programs;
+using FeeLedger.Domain.Students;
 using Microsoft.EntityFrameworkCore;
 
 namespace FeeLedger.Infrastructure.Persistence;
@@ -18,6 +19,8 @@ public sealed class FeeLedgerDbContext(DbContextOptions<FeeLedgerDbContext> opti
     public DbSet<Course> Courses => Set<Course>();
 
     public DbSet<CourseFeeChange> CourseFeeChanges => Set<CourseFeeChange>();
+
+    public DbSet<Student> Students => Set<Student>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

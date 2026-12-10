@@ -171,6 +171,44 @@ alternatives considered), and **Evidence** (the code or test that proves it).
   `contracts/`.
 - **Evidence:** `contracts/fee-calculation.vectors.json`, both test files.
 
+### D-32 Admission copies fees; checks run in a fixed order (FR-AD-01..07)
+- **Decision:**
+  - `POST /students` reads the chosen courses' **current** fees and copies name, fee, discount
+    share and payable into `student_courses` in the same transaction that creates the student.
+    Totals come from `FeeCalculator` (D-30). Nothing later reads `courses.fee` for this student.
+  - Course lines are stored **in the program's course order**, whatever order the boxes were
+    ticked in. The BR-06 tie-break ("earlier course") therefore means the same thing on the server
+    and in the preview.
+  - Check order: shape → 400 `VALIDATION_FAILED` (name, BD mobile, at least one course, no repeated
+    course, discount 0–100 with ≤ 2 decimals); existence → 404 `BRANCH_NOT_FOUND`,
+    `PROGRAM_NOT_FOUND`, `COURSE_NOT_FOUND`; membership → 422 `COURSE_NOT_IN_PROGRAM`, with the
+    offending `courseIds[i]` in `errors` so the form marks the course list.
+  - `students.due` is a stored generated column (`total_payable - paid_amount`) and
+    `CHECK (paid_amount BETWEEN 0 AND total_payable)` guards the balance for P6/P7.
+- **Why:** The snapshot is what makes FR-PG-06 true by construction. A fixed check order gives the
+  most useful error first: a typo in the form beats a missing record, which beats a mismatch.
+- **Evidence:** `Domain/Students/Student.cs`, `AdmitStudent.cs`,
+  `AdmissionTests.A_later_fee_change_does_not_change_an_admitted_student`,
+  `AdmissionTests.Admission_through_the_api_matches_the_shared_fee_vectors` (all 16 vectors).
+
+### D-33 The admission branch is the branch in the top dropdown (requirements-doc decision "Admission branch")
+- **Decision:** The admission form sends the selected branch as `branchId`; it is stored as
+  `students.admission_branch_id` and shown on the result. There is no separate branch field on the
+  form. The due report (P9) filters students by this branch.
+- **Why:** The operator is at one branch; asking again invites a wrong pick. The same rule is used
+  for payments (P6), so "my branch" means one thing everywhere.
+
+### D-34 Duplicate students are allowed, with a warning (requirements-doc decision "Duplicate students", FR-AD-08)
+- **Decision:** If the same normalised mobile already exists **in the same program**, the
+  admission still succeeds (201) and the response carries
+  `warnings: [{ code: "DUPLICATE_MOBILE_IN_PROGRAM", message }]` naming up to three earlier
+  students with their registration numbers. The screen shows it as a banner above the result.
+  The same mobile in another program gives no warning.
+- **Why:** Siblings often share a guardian's phone, so blocking would stop real admissions. A
+  warning catches the common mistake (saving the same student twice) without that cost. The
+  lookup uses the `(program_id, mobile)` index.
+- **Evidence:** `AdmissionTests.A_mobile_already_in_the_program_is_a_warning_not_an_error`.
+
 ## 4. Receipts, locking and concurrency
 
 ### D-10 Explicit transactions; no automatic retries
@@ -216,6 +254,23 @@ alternatives considered), and **Evidence** (the code or test that proves it).
   because a cashier must not be told to retry.
 - **Evidence:** `CourseConfiguration` (`IsRowVersion`), `PostgresExceptionTranslator`,
   `ProgramTests.Simultaneous_fee_changes_never_record_a_stale_old_fee`.
+
+### D-35 Registration numbers: branch, Dhaka year, gap-free serial (FR-AD-09)
+- **Decision:**
+  - Format `{branchCode:000}{yy}{serial:00000}`, e.g. `0012600001`: ten digits, like a receipt.
+    `yy` is the **Dhaka** year of admission, so 31 Dec 18:00 UTC already counts as the new year.
+  - Serials restart at 1 per branch each year, in `branch_registration_counters (branch_id, year)`.
+    One `INSERT … ON CONFLICT DO UPDATE SET last_serial = last_serial + 1 RETURNING` inside the
+    admission transaction creates or bumps the row. Simultaneous admissions at one branch queue on
+    that row; a failed admission rolls the increment back, so there are no gaps.
+  - `CHECK (last_serial BETWEEN 1 AND 99999)`: the 100,000th admission in a year at one branch
+    gets 422 `REGISTRATION_SERIES_EXHAUSTED`.
+- **Why:** A number staff can read aloud and that tells them the branch and year. A DB sequence
+  would leave gaps on rollback and cannot restart per branch per year.
+- **Evidence:** `RegistrationSerialAllocator.cs`,
+  `AdmissionTests.Simultaneous_admissions_get_distinct_gap_free_serials`,
+  `AdmissionTests.A_failed_admission_does_not_use_up_a_serial`,
+  `AdmissionTests.Registration_serials_are_consecutive_per_branch_and_restart_each_dhaka_year`.
 
 ## 5. Idempotency
 

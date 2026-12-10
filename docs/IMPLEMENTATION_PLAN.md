@@ -59,7 +59,7 @@ Requirement IDs (FR-, BR-, NFR-, EX-) refer to that document.
 | P1 | Branches + branch dropdown | 10 Dec | S | ☑ done |
 | P2 | Programs, courses, fee change + history | 10 Dec | M | ☑ done |
 | P3 | Fee calculation engine (C# + TS, shared test vectors) | 10 Dec | S | ☑ done |
-| P4 | Admission | 10–11 Dec | M | ☐ |
+| P4 | Admission | 10–11 Dec | M | ☑ done |
 | P5 | Student list + student details (read side) | 11 Dec | M | ☐ |
 | P6 | Payments + gap-free receipts + idempotency | 11 Dec | L | ☐ |
 | P7 | Reversals | 11 Dec | S | ☐ |
@@ -167,6 +167,7 @@ API in component tests).
 | `RECEIVED_AT_TOO_OLD` | 422 | Older than the backdating limit (BR-14) |
 | `IDEMPOTENCY_KEY_REUSED` | 422 | Same key with a different payload |
 | `RECEIPT_SERIES_EXHAUSTED` | 422 | Branch passed serial 9,999,999 |
+| `REGISTRATION_SERIES_EXHAUSTED` | 422 | Branch passed 99,999 admissions in one Dhaka year (FR-AD-09) |
 
 ---
 

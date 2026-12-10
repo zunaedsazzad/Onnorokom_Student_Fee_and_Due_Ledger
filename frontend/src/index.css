@@ -388,3 +388,39 @@ input {
     margin-top: 0;
   }
 }
+
+/* Admission */
+.course-checks {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.course-check {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.fee-breakdown caption {
+  text-align: left;
+}
+.warning-banner {
+  background: #fffaeb;
+  border: 1px solid #fec84b;
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+  color: #7a2e0e;
+}
+.summary-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+.summary-list dt {
+  font-weight: 600;
+}
+.summary-list dd {
+  margin: 0;
+}

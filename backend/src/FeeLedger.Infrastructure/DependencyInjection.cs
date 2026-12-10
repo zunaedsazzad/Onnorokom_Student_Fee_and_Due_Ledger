@@ -31,6 +31,7 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention());
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<FeeLedgerDbContext>());
         services.AddScoped<ITransactionRunner, EfTransactionRunner>();
+        services.AddScoped<IRegistrationSerialAllocator, RegistrationSerialAllocator>();
         services.AddSingleton<IExceptionTranslator, PostgresExceptionTranslator>();
 
         // AbortOnConnectFail=false: the API starts and serves requests even when Redis is down.

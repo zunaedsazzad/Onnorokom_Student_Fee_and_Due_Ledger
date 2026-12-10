@@ -18,6 +18,10 @@ internal static class ConstraintErrors
         [BranchConfiguration.CodeUniqueIndex] = new(ErrorCodes.BranchCodeTaken, "Another branch already uses this code.", "code"),
         [ProgramConfiguration.NameUniqueIndex] = new(ErrorCodes.ProgramNameTaken, "A program with this name already exists.", "name"),
         [CourseConfiguration.NameUniqueIndex] = new(ErrorCodes.Conflict, "Course names must be unique within a program.", "courses"),
+        [BranchRegistrationCounterConfiguration.SerialRangeCheck] = new(ErrorCodes.RegistrationSeriesExhausted,
+            "This branch has used all 99,999 registration numbers for this year."),
+        [StudentConfiguration.PaidAmountRangeCheck] = new(ErrorCodes.AmountExceedsDue,
+            "The amount is more than the student's current due."),
     };
 
     public static bool TryGet(string? constraintName, out ConstraintError error)

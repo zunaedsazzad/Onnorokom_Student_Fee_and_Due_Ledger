@@ -38,6 +38,7 @@
 | P2 programs | — | Screen-reader text for the course row buttons ran together ("Change feefor Physics") | A UI test could not find the button by name; switched to explicit `aria-label`s |
 | P3 fee engine | Fee calculator in C# and TypeScript, golden vectors from an independent Python reference, random-input invariant tests | First TypeScript version indexed arrays in a way the strict compiler setting (`noUncheckedIndexedAccess`) rejects | Typecheck errors; rewrote the split around per-course objects |
 | P3 fee engine | — | The frontend test read the shared vectors from outside `frontend/`, which would have broken the Docker image build (it type-checks all of `src`, tests included) | Self-review of the Dockerfile before finishing; tests moved to their own tsconfig, then a copy of `frontend/` without `contracts/` was built to prove it |
+| P4 admission | Student admission with fee snapshot, duplicate-mobile warning, registration numbers, Admission screen with live preview | Put `.When(...)` after `NotEmpty().BangladeshiMobile()`; FluentValidation applies it to the whole chain, so a missing mobile passed validation | Integration test `Missing_and_empty_fields_are_named`; fixed with `ApplyConditionTo.CurrentValidator` |
 
 ## Prompt log
 
@@ -53,3 +54,6 @@
    `PATCH /courses/{id}` with fee history, safe simultaneous fee changes, and the Setup screen.
 6. **10 Dec:** "Start P3." The result was the fee engine: BR-04..06 in C# and TypeScript, bound by
    one shared set of golden vectors.
+7. **10 Dec:** "Start P4." The result was admission: `POST /students` with a fee snapshot,
+   duplicate-mobile warnings and gap-free registration numbers, and the Admission screen with a
+   live fee preview.

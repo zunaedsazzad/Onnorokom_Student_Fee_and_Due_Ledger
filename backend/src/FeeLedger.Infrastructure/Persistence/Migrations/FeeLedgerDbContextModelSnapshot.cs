@@ -186,6 +186,182 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FeeLedger.Domain.Students.BranchRegistrationCounter", b =>
+                {
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<short>("Year")
+                        .HasColumnType("smallint")
+                        .HasColumnName("year");
+
+                    b.Property<int>("LastSerial")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_serial");
+
+                    b.HasKey("BranchId", "Year")
+                        .HasName("pk_branch_registration_counters");
+
+                    b.ToTable("branch_registration_counters", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_branch_registration_counters_last_serial_range", "last_serial BETWEEN 1 AND 99999");
+
+                            t.HasCheckConstraint("ck_branch_registration_counters_year_range", "year BETWEEN 2000 AND 2099");
+                        });
+                });
+
+            modelBuilder.Entity("FeeLedger.Domain.Students.Student", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AdmissionBranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("admission_branch_id");
+
+                    b.Property<DateTimeOffset>("AdmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("admitted_at");
+
+                    b.Property<decimal>("DiscountPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("discount_percent");
+
+                    b.Property<long>("Due")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasColumnName("due")
+                        .HasComputedColumnSql("total_payable - paid_amount", true);
+
+                    b.Property<string>("Mobile")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("mobile");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<long>("PaidAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("paid_amount");
+
+                    b.Property<Guid>("ProgramId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("program_id");
+
+                    b.Property<string>("RegistrationNo")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character(10)")
+                        .HasColumnName("registration_no")
+                        .IsFixedLength();
+
+                    b.Property<long>("TotalDiscount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("total_discount");
+
+                    b.Property<long>("TotalFee")
+                        .HasColumnType("bigint")
+                        .HasColumnName("total_fee");
+
+                    b.Property<long>("TotalPayable")
+                        .HasColumnType("bigint")
+                        .HasColumnName("total_payable");
+
+                    b.HasKey("Id")
+                        .HasName("pk_students");
+
+                    b.HasIndex("AdmittedAt")
+                        .HasDatabaseName("ix_students_admitted_at");
+
+                    b.HasIndex("Due")
+                        .HasDatabaseName("ix_students_due");
+
+                    b.HasIndex("RegistrationNo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_students_registration_no");
+
+                    b.HasIndex("AdmissionBranchId", "ProgramId")
+                        .HasDatabaseName("ix_students_admission_branch_id_program_id");
+
+                    b.HasIndex("ProgramId", "Mobile")
+                        .HasDatabaseName("ix_students_program_id_mobile");
+
+                    b.ToTable("students", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_students_discount_percent_range", "discount_percent BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_students_mobile_format", "mobile ~ '^01[3-9][0-9]{8}$'");
+
+                            t.HasCheckConstraint("ck_students_paid_amount_range", "paid_amount BETWEEN 0 AND total_payable");
+
+                            t.HasCheckConstraint("ck_students_registration_no_format", "registration_no ~ '^[0-9]{10}$'");
+
+                            t.HasCheckConstraint("ck_students_totals", "total_fee >= 0 AND total_discount BETWEEN 0 AND total_fee AND total_payable = total_fee - total_discount");
+                        });
+                });
+
+            modelBuilder.Entity("FeeLedger.Domain.Students.StudentCourse", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<string>("CourseName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("course_name");
+
+                    b.Property<long>("Discount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("discount");
+
+                    b.Property<long>("Fee")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fee");
+
+                    b.Property<long>("Payable")
+                        .HasColumnType("bigint")
+                        .HasColumnName("payable");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_student_courses");
+
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("ix_student_courses_course_id");
+
+                    b.HasIndex("StudentId", "CourseId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_student_courses_student_id_course_id");
+
+                    b.ToTable("student_courses", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_student_courses_amounts", "fee BETWEEN 0 AND 10000000 AND discount BETWEEN 0 AND fee AND payable = fee - discount");
+                        });
+                });
+
             modelBuilder.Entity("FeeLedger.Domain.Branches.BranchReceiptCounter", b =>
                 {
                     b.HasOne("FeeLedger.Domain.Branches.Branch", null)
@@ -216,6 +392,50 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_course_fee_changes_courses_course_id");
                 });
 
+            modelBuilder.Entity("FeeLedger.Domain.Students.BranchRegistrationCounter", b =>
+                {
+                    b.HasOne("FeeLedger.Domain.Branches.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_branch_registration_counters_branches_branch_id");
+                });
+
+            modelBuilder.Entity("FeeLedger.Domain.Students.Student", b =>
+                {
+                    b.HasOne("FeeLedger.Domain.Branches.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("AdmissionBranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_students_branches_admission_branch_id");
+
+                    b.HasOne("FeeLedger.Domain.Programs.AcademicProgram", null)
+                        .WithMany()
+                        .HasForeignKey("ProgramId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_students_programs_program_id");
+                });
+
+            modelBuilder.Entity("FeeLedger.Domain.Students.StudentCourse", b =>
+                {
+                    b.HasOne("FeeLedger.Domain.Programs.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_student_courses_courses_course_id");
+
+                    b.HasOne("FeeLedger.Domain.Students.Student", null)
+                        .WithMany("Courses")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_student_courses_students_student_id");
+                });
+
             modelBuilder.Entity("FeeLedger.Domain.Branches.Branch", b =>
                 {
                     b.Navigation("ReceiptCounter")
@@ -223,6 +443,11 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("FeeLedger.Domain.Programs.AcademicProgram", b =>
+                {
+                    b.Navigation("Courses");
+                });
+
+            modelBuilder.Entity("FeeLedger.Domain.Students.Student", b =>
                 {
                     b.Navigation("Courses");
                 });

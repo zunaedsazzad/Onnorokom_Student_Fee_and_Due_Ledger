@@ -18,6 +18,11 @@
     <PackageReference Include="Respawn" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Admission through the API must give the same numbers as the shared fee vectors. -->
+    <None Include="..\..\..\contracts\fee-calculation.vectors.json" Link="fee-calculation.vectors.json"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

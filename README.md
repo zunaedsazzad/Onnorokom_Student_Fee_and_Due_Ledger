@@ -129,8 +129,8 @@ plus a Docker image build, on every push.
 
 `contracts/fee-calculation.vectors.json` holds the expected discount, split and payable for the
 brief's examples and edge cases. The C# `FeeCalculator` and the browser's `fees.ts` (used for the
-live admission preview) are both tested against it, so they cannot drift apart (DECISIONS D-30,
-D-31).
+live admission preview) are both tested against it, so they cannot drift apart. The admission
+integration tests also run every case through `POST /students` (DECISIONS D-30, D-31, D-32).
 
 ## Database migrations
 
