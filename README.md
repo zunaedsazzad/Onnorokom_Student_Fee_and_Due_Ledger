@@ -19,7 +19,7 @@ money receipts, payment reversals, and a daily collection report that never chan
 | Backend | C# / .NET 10 (ASP.NET Core minimal APIs), EF Core + Npgsql, FluentValidation, Serilog |
 | Database | PostgreSQL 17, the source of truth for money and receipt serials |
 | Cache | Redis 7: reference-data cache and idempotency fast path. The app stays correct without it |
-| Frontend | React 19 + TypeScript, Vite, React Router, TanStack Query, react-hook-form + zod |
+| Frontend | React 19 + TypeScript, Vite, React Router, TanStack Query, react-hook-form + zod; one plain CSS file from the design handoff in `designs/` (light and dark themes, fonts from Google Fonts); English and বাংলা interface (D-59) |
 | Tests | xUnit + Testcontainers (real PostgreSQL and Redis) + Respawn; Vitest + Testing Library + MSW |
 
 ## Repository layout

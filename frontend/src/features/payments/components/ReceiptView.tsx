@@ -1,79 +1,137 @@
 import { Link } from 'react-router'
+import { takaInWords, takaInWordsBn } from '@/shared/lib/takaWords'
 import { Button } from '@/shared/ui/Button'
 import { DateTime } from '@/shared/ui/DateTime'
+import { Icon } from '@/shared/ui/Icon'
 import { Money } from '@/shared/ui/Money'
 import type { Receipt } from '../types'
+import { useLang, useT } from '@/shared/i18n/lang'
 
-/** A printable money receipt, sized for A5 by the print styles (FR-RC-05). */
+/**
+ * A printable money receipt from Onnorokom Edtech on A5 paper, in the panel's green and orange
+ * (FR-RC-05). The colours print as shown (`print-color-adjust: exact`).
+ */
 export function ReceiptView({ receipt }: { receipt: Receipt }) {
+  const reversed = receipt.status === 'Reversed'
+  const { lang } = useLang()
+  const t = useT()
   return (
     <>
-      <div className="receipt-actions no-print">
-        <Link to={`/students/${receipt.studentId}`}>← Back to {receipt.studentName}</Link>
-        <Button onClick={() => window.print()}>Print receipt</Button>
+      <div className="page-head no-print">
+        <Link className="btn btn-secondary" to={`/students/${receipt.studentId}`}>
+          ← Back to {receipt.studentName}
+        </Link>
+        <div className="page-actions">
+          <span className="hint">{t('Prints on A5 portrait.')}</span>
+          <Button onClick={() => window.print()}>
+            <Icon name="printer" />
+            {t('Print receipt')}
+          </Button>
+        </div>
       </div>
+      <div className="paper-stage">
+        <div className="paper-sheet">
+          <article className="receipt paper print-receipt" aria-labelledby="receipt-title">
+            <header className="rc-head">
+              <div className="rc-brand">
+                <span className="rc-mark" aria-hidden="true">
+                  অ
+                </span>
+                <div className="rc-org">
+                  <strong>{t('Onnorokom Edtech')}</strong>
+                  <p className="rc-sub">
+                    {t('Fee & Due Ledger')} ·{' '}
+                    {t('{branch} branch ({code})', {
+                      branch: receipt.branchName,
+                      code: receipt.branchCode,
+                    })}
+                  </p>
+                </div>
+              </div>
+              <div className="rc-title">
+                <h1 id="receipt-title">{t('Money receipt')}</h1>
+                <div className="rc-no">
+                  <span className="rc-label">{t('Receipt no.')}</span>
+                  <span className="mono">{receipt.receiptNo}</span>
+                </div>
+              </div>
+            </header>
+            <div className="rc-stripe" aria-hidden="true" />
 
-      <article className="receipt" aria-labelledby="receipt-title">
-        <header className="receipt-header">
-          <h1 id="receipt-title">Money receipt</h1>
-          <p>
-            Fee &amp; Due Ledger · {receipt.branchName} branch ({receipt.branchCode})
-          </p>
-        </header>
+            <div className="rc-body">
+              {reversed && (
+                <p className="rc-reversed" role="note">
+                  <Icon name="close" size={18} strokeWidth={2.6} />
+                  {t('This payment was reversed. The receipt number stays retired.')}
+                </p>
+              )}
 
-        <dl className="receipt-fields">
-          <div>
-            <dt>Receipt no.</dt>
-            <dd className="mono">{receipt.receiptNo}</dd>
-          </div>
-          <div>
-            <dt>Received</dt>
-            <dd>
-              <DateTime value={receipt.receivedAt} /> (Dhaka time)
-            </dd>
-          </div>
-          <div>
-            <dt>Student</dt>
-            <dd>{receipt.studentName}</dd>
-          </div>
-          <div>
-            <dt>Registration no.</dt>
-            <dd className="mono">{receipt.registrationNo}</dd>
-          </div>
-          <div>
-            <dt>Program</dt>
-            <dd>{receipt.programName}</dd>
-          </div>
-          <div>
-            <dt>Branch</dt>
-            <dd>
-              {receipt.branchName} ({receipt.branchCode})
-            </dd>
-          </div>
-          <div className="receipt-amount">
-            <dt>Amount received</dt>
-            <dd>
-              <Money amount={receipt.amount} />
-            </dd>
-          </div>
-          <div>
-            <dt>Due after this payment</dt>
-            <dd>
-              <Money amount={receipt.dueAfter} />
-            </dd>
-          </div>
-        </dl>
+              <div className={reversed ? 'rc-amount is-reversed' : 'rc-amount'}>
+                <div className="rc-amount-text">
+                  <span className="rc-label">{t('Amount received')}</span>
+                  <span className="rc-words">
+                    {lang === 'bn' ? takaInWordsBn(receipt.amount) : takaInWords(receipt.amount)}
+                  </span>
+                </div>
+                <Money amount={receipt.amount} />
+              </div>
 
-        {receipt.status === 'Reversed' && (
-          <p className="receipt-reversed" role="note">
-            This payment was reversed. The receipt number stays retired.
-          </p>
-        )}
+              <dl className="rc-fields">
+                <div className="rc-wide rc-student">
+                  <dt className="rc-label">{t('Student')}</dt>
+                  <dd className="rc-val">{receipt.studentName}</dd>
+                </div>
+                <div>
+                  <dt className="rc-label">{t('Registration no.')}</dt>
+                  <dd className="rc-val mono">{receipt.registrationNo}</dd>
+                </div>
+                <div>
+                  <dt className="rc-label">{t('Branch')}</dt>
+                  <dd className="rc-val">
+                    {receipt.branchName} ({receipt.branchCode})
+                  </dd>
+                </div>
+                <div className="rc-wide">
+                  <dt className="rc-label">{t('Program')}</dt>
+                  <dd className="rc-val">{receipt.programName}</dd>
+                </div>
+                <div className="rc-wide">
+                  <dt className="rc-label">{t('Received')}</dt>
+                  <dd className="rc-val">
+                    <DateTime value={receipt.receivedAt} /> {t('(Dhaka time)')}
+                  </dd>
+                </div>
+              </dl>
 
-        <footer className="receipt-footer">
-          <span>Received by: ____________________</span>
-        </footer>
-      </article>
+              <div className={receipt.dueAfter === 0 ? 'rc-due is-clear' : 'rc-due'}>
+                <span className="rc-label">{t('Due after this payment')}</span>
+                <Money amount={receipt.dueAfter} />
+              </div>
+            </div>
+
+            <footer className="rc-foot">
+              <div className="rc-foot-row">
+                <p>
+                  {t(
+                    'Computer-generated receipt. Check the receipt number before you leave the desk.',
+                  )}
+                </p>
+                <span className="rc-sign">{t('Received by:')} ____________________</span>
+              </div>
+              <div className="rc-band">
+                <span>{t('Onnorokom Edtech')}</span>
+                <span>{t('Thank you for learning with us.')}</span>
+              </div>
+            </footer>
+
+            {reversed && (
+              <div className="rc-stamp" aria-hidden="true">
+                {t('REVERSED')}
+              </div>
+            )}
+          </article>
+        </div>
+      </div>
     </>
   )
 }

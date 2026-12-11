@@ -195,6 +195,26 @@ describe('Setup › Programs', () => {
     )
   })
 
+  it('lists programs on the left and opens one card at a time', async () => {
+    const ssc: Program = { ...hsc(), id: 'p-2', name: 'SSC 2027' }
+    useProgramApi([hsc(), ssc])
+    const user = userEvent.setup()
+    renderSetup()
+
+    const list = await screen.findByRole('navigation', { name: 'Programs' })
+    // The first program opens by default; only one card is shown.
+    expect(await screen.findByRole('article', { name: 'HSC 2027' })).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: 'SSC 2027' })).not.toBeInTheDocument()
+    expect(within(list).getByRole('button', { name: /HSC 2027/ })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+
+    await user.click(within(list).getByRole('button', { name: /SSC 2027/ }))
+    expect(screen.getByRole('article', { name: 'SSC 2027' })).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: 'HSC 2027' })).not.toBeInTheDocument()
+  })
+
   it('lists courses with current fees and the program total', async () => {
     useProgramApi([hsc()])
     renderSetup()

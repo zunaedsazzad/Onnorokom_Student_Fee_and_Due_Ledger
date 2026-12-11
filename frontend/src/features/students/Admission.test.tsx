@@ -97,6 +97,20 @@ describe('Admission', () => {
     expect(screen.getByText('Select your branch first.')).toBeInTheDocument()
   })
 
+  it('shows the desk branch, read-only, as the admission branch', async () => {
+    useStudentApi()
+    server.use(
+      mock.get(`${API}/branches`, () =>
+        HttpResponse.json([{ id: 'b-1', name: 'Mirpur', code: '001', createdAt: at }]),
+      ),
+    )
+    renderPage()
+
+    const branch = await screen.findByLabelText('Admission branch')
+    await waitFor(() => expect(branch).toHaveValue('Mirpur (001)'))
+    expect(branch).toHaveAttribute('readonly')
+  })
+
   it('ticks every course of the chosen program and previews the fees live', async () => {
     useStudentApi()
     const user = userEvent.setup()
@@ -162,9 +176,10 @@ describe('Admission', () => {
     ])
     expect(within(result).getByText('0012600001')).toBeInTheDocument()
     expect(within(result).getByTestId('total-payable')).toHaveTextContent('৳ 15,300')
-    expect(within(result).getByRole('link', { name: 'Open student details' })).toHaveAttribute(
+    // Straight to the payment form, with the cursor in the amount (#pay).
+    expect(within(result).getByRole('link', { name: 'Add payment' })).toHaveAttribute(
       'href',
-      '/students/s-1',
+      '/students/s-1#pay',
     )
     expect(screen.getByText('Rahim Uddin admitted as 0012600001')).toBeInTheDocument()
 

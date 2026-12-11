@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Money receipt 0010000042 (A5)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/a3dbb6738502132a0bf12739a38e98e9">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+.rc-label{font-size:12px;font-weight:600;color:#4a4a4a;letter-spacing:.06em;text-transform:uppercase}
+.rc-val{font-size:15px;font-weight:600;color:#111;line-height:1.4}
+</style>
+</helmet>
+<div class="ledger theme-light paper print-receipt" style="width: 559px; height: 794px; box-sizing: border-box; padding: 40px; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 20px; background: #ffffff; color: #111111; font-family: var(--font)">
+
+<header style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 16px; border-bottom: 3px double #222222">
+<div style="display: flex; gap: 12px; align-items: center">
+<span aria-hidden="true" style="width: 44px; height: 44px; border: 2px solid #111111; border-radius: 10px; display: grid; place-items: center; font: 700 24px/1 var(--font-bn)">৳</span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 24px; color: #111111; letter-spacing: -0.01em">Money receipt</h1>
+<p style="font-size: 12.5px; color: #333333">Fee &amp; Due Ledger · Farmgate branch (001)</p>
+</div>
+</div>
+<div style="text-align: right; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 2px solid #111111; border-radius: 8px">
+<span class="rc-label">Receipt no.</span>
+<span class="mono" style="font-size: 20px; font-weight: 700; color: #111111; letter-spacing: 0.06em">0010000042</span>
+</div>
+</header>
+
+<sc-if value="{{reversed}}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 2px solid #111111; border-radius: 8px; font-size: 13.5px; font-weight: 700; color: #111111; background: repeating-linear-gradient(135deg, #ffffff 0 8px, #f1f1f1 8px 16px)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>This payment was reversed. The receipt number stays retired.</p>
+</sc-if>
+
+<div style="border: 2px solid #111111; border-radius: 12px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span class="rc-label">Amount received</span>
+<span style="font-size: 13px; color: #333333">Taka three thousand only</span>
+</div>
+<span class="money" style="font-size: 44px; font-weight: 800; letter-spacing: -0.02em; color: #111111; text-decoration: {{amountDeco}}; text-decoration-thickness: 3px">৳ 3,000</span>
+</div>
+
+<dl style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 0">
+<div style="display: flex; flex-direction: column; gap: 3px"><dt class="rc-label">Received</dt><dd class="rc-val" style="margin: 0">11 Dec 2026, 10:15 am (Dhaka time)</dd></div>
+<div style="display: flex; flex-direction: column; gap: 3px"><dt class="rc-label">Branch</dt><dd class="rc-val" style="margin: 0">Farmgate (001)</dd></div>
+<div style="display: flex; flex-direction: column; gap: 3px"><dt class="rc-label">Student</dt><dd class="rc-val" style="margin: 0; font-size: 17px">Nusrat Jahan</dd></div>
+<div style="display: flex; flex-direction: column; gap: 3px"><dt class="rc-label">Registration no.</dt><dd class="rc-val mono" style="margin: 0; font-size: 16px">0012600024</dd></div>
+<div style="display: flex; flex-direction: column; gap: 3px; grid-column: 1 / -1"><dt class="rc-label">Program</dt><dd class="rc-val" style="margin: 0">Udvash HSC 2027 Academic</dd></div>
+</dl>
+
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-top: 1px solid #222222; border-bottom: 1px solid #222222">
+<span class="rc-label" style="color: #111111">Due after this payment</span>
+<span class="money" style="font-size: 20px; font-weight: 700; color: #111111">৳ 11,730</span>
+</div>
+
+<div style="margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px">
+<p style="font-size: 12px; color: #444444; max-width: 190px; line-height: 1.5">Computer-generated receipt. Check the receipt number before you leave the desk.</p>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px">
+<span style="height: 30px"></span>
+<span style="font-size: 13px; color: #111111; font-weight: 600">Received by: ____________________</span>
+</div>
+</div>
+
+<sc-if value="{{reversed}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -40%) rotate(-24deg); border: 6px double #B42318; color: #B42318; border-radius: 14px; padding: 6px 26px; font: 800 64px/1.1 var(--font); letter-spacing: 0.12em; opacity: 0.85; background: rgba(255,255,255,0.55); pointer-events: none">REVERSED</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"reversed":{"editor":"boolean","default":false},"$preview":{"width":559,"height":794}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const reversed = !!this.props.reversed;
+    return { reversed, amountDeco: reversed ? 'line-through' : 'none' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import { useT } from '@/shared/i18n/lang'
 import { Button } from './Button'
 
 interface PaginationProps {
@@ -7,21 +8,28 @@ interface PaginationProps {
 }
 
 export function Pagination({ page, totalPages, onPageChange }: PaginationProps) {
+  const t = useT()
   if (totalPages <= 1) return null
   return (
-    <nav className="pagination" aria-label="Pagination">
-      <Button variant="secondary" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
-        ← Previous
+    <nav className="pager" aria-label={t('Pagination')}>
+      <Button
+        variant="secondary"
+        size="small"
+        disabled={page <= 1}
+        onClick={() => onPageChange(page - 1)}
+      >
+        {t('← Previous')}
       </Button>
-      <span>
-        Page {page} of {totalPages}
+      <span className="pager-status">
+        {t('Page {page} of {total}', { page, total: totalPages })}
       </span>
       <Button
         variant="secondary"
+        size="small"
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
       >
-        Next →
+        {t('Next →')}
       </Button>
     </nav>
   )

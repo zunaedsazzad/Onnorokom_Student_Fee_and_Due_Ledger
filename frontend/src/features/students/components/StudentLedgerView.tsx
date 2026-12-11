@@ -7,31 +7,63 @@ import { ReverseDialog } from '@/features/payments/components/ReverseDialog'
 import { Button } from '@/shared/ui/Button'
 import { DataTable, type Column } from '@/shared/ui/DataTable'
 import { DateTime } from '@/shared/ui/DateTime'
+import { PanelTitle } from '@/shared/ui/feedback'
+import { Icon } from '@/shared/ui/Icon'
 import { Money } from '@/shared/ui/Money'
 import type { LedgerPayment, LedgerReversal, StudentLedger } from '../types'
 import { FeeBreakdownTable } from './FeeBreakdownTable'
+import { getLang, translate, useT } from '@/shared/i18n/lang'
+import { T } from '@/shared/i18n/T'
 
 const basePaymentColumns: Column<LedgerPayment>[] = [
   {
     key: 'receipt',
     header: 'Receipt',
+    width: '18%',
     render: (p) => (
-      <Link className="mono" to={`/receipts/${p.id}`} title="Open the printable receipt">
+      <Link
+        className="mono receipt-link"
+        to={`/receipts/${p.id}`}
+        title={translate('Open the printable receipt', getLang())}
+      >
         {p.receiptNo}
       </Link>
     ),
   },
-  { key: 'amount', header: 'Amount', align: 'right', render: (p) => <Money amount={p.amount} /> },
-  { key: 'receivedAt', header: 'Received', render: (p) => <DateTime value={p.receivedAt} /> },
-  { key: 'branch', header: 'Branch', render: (p) => p.branchName },
+  {
+    key: 'amount',
+    header: 'Amount',
+    align: 'right',
+    width: '14%',
+    render: (p) => (
+      <span style={{ fontWeight: 600 }}>
+        <Money amount={p.amount} />
+      </span>
+    ),
+  },
+  {
+    key: 'receivedAt',
+    header: 'Received',
+    width: '22%',
+    render: (p) => <DateTime value={p.receivedAt} />,
+  },
+  { key: 'branch', header: 'Branch', width: '14%', render: (p) => p.branchName },
   {
     key: 'status',
     header: 'Status',
-    render: (p) => (
-      <span className={p.status === 'Reversed' ? 'badge badge-reversed' : 'badge badge-active'}>
-        {p.status}
-      </span>
-    ),
+    width: '14%',
+    render: (p) =>
+      p.status === 'Reversed' ? (
+        <span className="badge badge-reversed">
+          <Icon name="close" size={12} strokeWidth={3} />
+          <T>Reversed</T>
+        </span>
+      ) : (
+        <span className="badge badge-active">
+          <span className="dot" />
+          <T>Active</T>
+        </span>
+      ),
   },
 ]
 
@@ -39,12 +71,28 @@ const reversalColumns: Column<LedgerReversal>[] = [
   {
     key: 'receipt',
     header: 'Original receipt',
-    render: (r) => <span className="mono">{r.receiptNo}</span>,
+    width: '17%',
+    render: (r) => (
+      <span className="mono" style={{ fontWeight: 600 }}>
+        {r.receiptNo}
+      </span>
+    ),
   },
-  { key: 'amount', header: 'Amount', align: 'right', render: (r) => <Money amount={r.amount} /> },
-  { key: 'reason', header: 'Reason', render: (r) => r.reason },
-  { key: 'reversedAt', header: 'Reversed', render: (r) => <DateTime value={r.reversedAt} /> },
-  { key: 'branch', header: 'Reversing branch', render: (r) => r.reversingBranchName },
+  {
+    key: 'amount',
+    header: 'Amount',
+    align: 'right',
+    width: '13%',
+    render: (r) => <Money amount={-r.amount} />,
+  },
+  { key: 'reason', header: 'Reason', width: '30%', render: (r) => r.reason },
+  {
+    key: 'reversedAt',
+    header: 'Reversed',
+    width: '22%',
+    render: (r) => <DateTime value={r.reversedAt} />,
+  },
+  { key: 'branch', header: 'Reversing branch', width: '18%', render: (r) => r.reversingBranchName },
 ]
 
 /** The student's ledger: summary, fee snapshot, payments and reversals (FR-SD-01..03). */
@@ -52,85 +100,157 @@ export function StudentLedgerView({ ledger }: { ledger: StudentLedger }) {
   const { student, payments, reversals } = ledger
   const { branchId } = useSelectedBranch()
   const [reversing, setReversing] = useState<LedgerPayment | null>(null)
+  const t = useT()
+  const pct =
+    student.totalPayable > 0 ? Math.round((student.paidAmount / student.totalPayable) * 100) : 100
 
   // FR-SD-05: each active payment gets a Reverse button; it needs a branch for the audit trail.
   const paymentColumns: Column<LedgerPayment>[] = [
     ...basePaymentColumns,
     {
       key: 'actions',
-      header: <span className="visually-hidden">Actions</span>,
+      header: <span className="sr-only">Actions</span>,
+      align: 'right',
+      width: '18%',
       render: (p) =>
         p.status === 'Active' && (
           <Button
             variant="secondary"
-            className="btn-small"
+            size="small"
             disabled={!branchId}
-            title={branchId ? undefined : 'Choose a branch first'}
-            aria-label={`Reverse receipt ${p.receiptNo}`}
+            title={branchId ? undefined : t('Choose a branch first')}
+            aria-label={t('Reverse receipt {no}', { no: p.receiptNo })}
             onClick={() => setReversing(p)}
           >
-            Reverse
+            {branchId && <Icon name="undo" size={14} strokeWidth={2.2} />}
+            {t('Reverse')}
           </Button>
         ),
     },
   ]
+
   return (
     <>
-      <header className="page-header">
-        <div>
+      <header className="page-head">
+        <div className="page-head-text">
           <h1>{student.name}</h1>
-          <p className="hint">
-            <span className="mono">{student.registrationNo}</span> · {student.programName} ·{' '}
-            <span className="mono">{student.mobile}</span> · admitted at{' '}
-            {student.admissionBranchName}, <DateTime value={student.admittedAt} />
+          <p className="subline">
+            <span className="mono reg">{student.registrationNo}</span>
+            <span className="sep">·</span>
+            <span>{student.programName}</span>
+            <span className="sep">·</span>
+            <span className="mono">{student.mobile}</span>
+            <span className="sep">·</span>
+            <span>
+              {t('admitted at {branch},', { branch: student.admissionBranchName })}{' '}
+              <DateTime value={student.admittedAt} />
+            </span>
           </p>
         </div>
-        <Link to="/students">← All students</Link>
+        <div className="page-actions">
+          <Link className="btn btn-secondary" to="/students">
+            {t('← All students')}
+          </Link>
+        </div>
       </header>
 
-      <section aria-label="Balance">
-        <dl className="summary-cards">
-          <div className="summary-card">
-            <dt>Payable</dt>
+      <section aria-label={t('Balance')}>
+        <dl className="cards">
+          <div className="card">
+            <dt>{t('Payable')}</dt>
             <dd>
               <Money amount={student.totalPayable} />
             </dd>
+            <span className="card-sub">
+              {t('Fixed at admission · discount {pct}%', { pct: student.discountPercent })}
+            </span>
           </div>
-          <div className="summary-card">
-            <dt>Paid</dt>
-            <dd>
+          <div className="card">
+            <dt>{t('Paid')}</dt>
+            <dd className="money-paid">
               <Money amount={student.paidAmount} />
             </dd>
+            <div
+              className="meter"
+              role="img"
+              aria-label={t('{pct}% of payable collected', { pct })}
+              style={{ marginTop: 4 }}
+            >
+              <span style={{ width: `${pct}%` }} />
+            </div>
+            <span className="card-sub">{t('{pct}% of payable collected', { pct })}</span>
           </div>
-          <div className={student.due > 0 ? 'summary-card summary-card-due' : 'summary-card'}>
-            <dt>Due</dt>
+          <div className={student.due > 0 ? 'card card-wide card-due' : 'card card-wide card-net'}>
+            <dt>
+              <Icon name={student.due > 0 ? 'warning' : 'check'} size={16} strokeWidth={2.2} />
+              {t('Due')}
+            </dt>
             <dd>
               <Money amount={student.due} />
             </dd>
+            <span className="card-sub">
+              {t(student.due > 0 ? 'Still to collect' : 'Nothing left to collect')}
+            </span>
           </div>
         </dl>
       </section>
 
-      <RequireBranch>
-        {(branchId) => <PaymentForm studentId={student.id} due={student.due} branchId={branchId} />}
-      </RequireBranch>
+      <div className="grid-2">
+        <section className="panel panel-pay" aria-labelledby="take-payment">
+          <div className="panel-head">
+            <div className="panel-title">
+              <span className="title-icon">
+                <Icon name="cash" />
+              </span>
+              <h2 id="take-payment" className="bn">
+                টাকা নাও
+              </h2>
+            </div>
+          </div>
+          <RequireBranch compact why="It decides which receipt series this payment uses.">
+            {(branchId) => (
+              <PaymentForm
+                studentId={student.id}
+                due={student.due}
+                totalPayable={student.totalPayable}
+                branchId={branchId}
+              />
+            )}
+          </RequireBranch>
+        </section>
 
-      <section className="panel" aria-labelledby="ledger-courses">
-        <h2 id="ledger-courses">Courses</h2>
-        <FeeBreakdownTable
-          caption={`Fees fixed at admission · discount ${student.discountPercent}%`}
-          rows={student.courses.map((c) => ({ key: c.courseId, ...c }))}
-          totals={student}
-        />
-      </section>
+        <section className="panel panel-flush" aria-labelledby="ledger-courses">
+          <div className="panel-head">
+            <PanelTitle id="ledger-courses" icon="book">
+              Courses
+            </PanelTitle>
+          </div>
+          <FeeBreakdownTable
+            caption={t('Fees fixed at admission · discount {pct}%', {
+              pct: student.discountPercent,
+            })}
+            rows={student.courses.map((c) => ({ key: c.courseId, ...c }))}
+            totals={student}
+          />
+        </section>
+      </div>
 
-      <section className="panel" aria-labelledby="ledger-payments">
-        <h2 id="ledger-payments">Payments</h2>
+      <section className="panel panel-flush" aria-labelledby="ledger-payments">
+        <div className="panel-head">
+          <PanelTitle id="ledger-payments" icon="receipt">
+            Payments
+          </PanelTitle>
+          {payments.length > 0 && (
+            <span className="hint">Click a receipt number to print it again.</span>
+          )}
+        </div>
         <DataTable
           columns={paymentColumns}
           rows={payments}
           getRowKey={(p) => p.id}
+          rowClassName={(p) => (p.status === 'Reversed' ? 'row-reversed' : undefined)}
           emptyMessage="No payments yet."
+          minWidth={640}
         />
         {branchId && (
           <ReverseDialog
@@ -141,13 +261,18 @@ export function StudentLedgerView({ ledger }: { ledger: StudentLedger }) {
         )}
       </section>
 
-      <section className="panel" aria-labelledby="ledger-reversals">
-        <h2 id="ledger-reversals">Reversals</h2>
+      <section className="panel panel-flush" aria-labelledby="ledger-reversals">
+        <div className="panel-head">
+          <PanelTitle id="ledger-reversals" icon="undo" danger>
+            Reversals
+          </PanelTitle>
+        </div>
         <DataTable
           columns={reversalColumns}
           rows={reversals}
           getRowKey={(r) => r.id}
           emptyMessage="No reversals."
+          minWidth={640}
         />
       </section>
     </>

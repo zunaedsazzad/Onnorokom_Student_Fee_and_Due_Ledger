@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidebar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/a3dbb6738502132a0bf12739a38e98e9">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<aside class="ledger {{themeClass}} sidebar" aria-label="Main menu" style="font-family: var(--font); color: var(--sb-text)">
+<div class="sb-top">
+<a class="brand" href="Students.dc.html" aria-label="Fee &amp; Due Ledger, go to the student list">
+<span class="brand-mark" aria-hidden="true">৳</span>
+<span class="brand-name"><strong>Fee &amp; Due</strong><span>Ledger</span></span>
+</a>
+</div>
+
+<div class="branch-box {{branchBoxClass}}">
+<label class="branch-label" for="desk-branch">
+<sc-if value="{{isNone}}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4M12 17h.01"></path></svg></sc-if>
+<sc-if value="{{isChosen}}" hint-placeholder-val="{{ true }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg></sc-if>
+Branch</label>
+<sc-if value="{{isChosen}}" hint-placeholder-val="{{ true }}">
+<span class="select-wrap"><select id="desk-branch" class="branch-select"><option>001 · Farmgate</option><option>002 · Mirpur</option><option>003 · Dhanmondi</option><option>004 · Uttara</option><option>005 · Chattogram GEC</option><option>006 · Rajshahi</option><option>007 · Sylhet</option><option>008 · Khulna</option></select><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span>
+<span class="branch-note">Receipts and reports use this branch.</span>
+</sc-if>
+<sc-if value="{{isNone}}" hint-placeholder-val="{{ false }}">
+<span class="select-wrap"><select id="desk-branch" class="branch-select"><option>— Select your branch —</option><option>001 · Farmgate</option><option>002 · Mirpur</option><option>003 · Dhanmondi</option><option>004 · Uttara</option><option>005 · Chattogram GEC</option><option>006 · Rajshahi</option><option>007 · Sylhet</option><option>008 · Khulna</option></select><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span>
+<span class="branch-note">Pick the branch this desk works at.</span>
+</sc-if>
+<sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}">
+<span class="select-wrap"><select id="desk-branch" class="branch-select" disabled=""><option>Loading…</option></select><span class="spinner" style="position: absolute; right: 12px; top: 15px; color: var(--sb-muted)"></span></span>
+</sc-if>
+<sc-if value="{{isError}}" hint-placeholder-val="{{ false }}">
+<p class="branch-err"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>Branches unavailable</p>
+<div><button type="button" class="sb-link-btn">Retry</button></div>
+</sc-if>
+</div>
+
+<nav class="sb-nav" aria-label="Pages">
+<p class="nav-group">Desk</p>
+<a class="nav-item" href="Students.dc.html" aria-current="{{cur.students}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span>Student তালিকা</span></a>
+<a class="nav-item" href="Admission.dc.html" aria-current="{{cur.admission}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M19 8v6M22 11h-6"></path></svg><span>ভর্তি</span></a>
+<p class="nav-group">Reports</p>
+<a class="nav-item" href="Collections.dc.html" aria-current="{{cur.collections}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle><path d="M6 12h.01M18 12h.01"></path></svg><span>দৈনিক collection</span></a>
+<a class="nav-item" href="DueReport.dc.html" aria-current="{{cur.due}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M18 17V9M13 17V5M8 17v-3"></path></svg><span>Due report</span></a>
+<p class="nav-group">Admin</p>
+<a class="nav-item" href="Setup.dc.html" aria-current="{{cur.setup}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path></svg><span>Setup</span></a>
+</nav>
+
+<div class="sb-foot">
+<button type="button" class="theme-toggle" onClick="{{toggle}}" aria-pressed="{{darkStr}}">
+<sc-if value="{{dark}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></sc-if>
+<sc-if value="{{light}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></sc-if>
+<span class="tt-label">Dark mode</span>
+</button>
+<p class="sb-clock">All times in Dhaka (UTC+6)</p>
+</div>
+</aside>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["students","admission","collections","due","setup"],"default":"students"},"branchState":{"editor":"enum","options":["chosen","none","loading","error"],"default":"chosen"},"dark":{"editor":"boolean","default":false},"onToggleTheme":{"editor":null},"$preview":{"width":256,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const dark = this.props.onToggleTheme ? !!this.props.dark : (s.dark ?? this.props.dark ?? false);
+    const active = this.props.active ?? 'students';
+    const bs = this.props.branchState ?? 'chosen';
+    const cur = {};
+    ['students', 'admission', 'collections', 'due', 'setup'].forEach((k) => { cur[k] = k === active ? 'page' : undefined; });
+    return {
+      themeClass: dark ? 'theme-dark' : 'theme-light',
+      dark, light: !dark, darkStr: dark ? 'true' : 'false',
+      cur,
+      isChosen: bs === 'chosen', isNone: bs === 'none', isLoading: bs === 'loading', isError: bs === 'error',
+      branchBoxClass: bs === 'none' ? 'is-none' : '',
+      toggle: this.props.onToggleTheme || (() => this.setState({ dark: !dark }))
+    };
+  }
+}
+</script>
+</body>
+</html>

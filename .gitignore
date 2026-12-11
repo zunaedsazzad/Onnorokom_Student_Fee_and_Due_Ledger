@@ -21,3 +21,6 @@ dist/
 
 # The assignment brief stays out of the public repo.
 *.pdf
+
+# Personal UI design brief (not part of the submission)
+UI_DESIGN_BRIEF.md

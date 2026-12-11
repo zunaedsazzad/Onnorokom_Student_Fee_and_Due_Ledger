@@ -91,7 +91,7 @@ describe('Branch due report', () => {
     expect(totals).toHaveTextContent('Paid৳ 22,300')
     expect(totals).toHaveTextContent('Due (3 students)৳ 38,900')
     const hsc = screen.getByText('HSC 2027').closest('tr')!
-    expect(hsc).toHaveTextContent('HSC 20273৳ 45,900৳ 7,000৳ 38,9003')
+    expect(hsc).toHaveTextContent('HSC 202715% collected3৳ 45,900৳ 7,000৳ 38,9003View students')
     expect(requests.map((r) => r.search)).toEqual([''])
   })
 

@@ -2,12 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useApiMutation } from '@/shared/hooks/useApiMutation'
 import { Button } from '@/shared/ui/Button'
-import { Field } from '@/shared/ui/Field'
+import { Field, FieldError } from '@/shared/ui/Field'
 import { fieldA11y } from '@/shared/ui/fieldA11y'
 import { branchKeys, createBranch } from '../api'
 import { useSelectedBranch } from '../BranchContext'
 import { createBranchSchema, NAME_MAX, type CreateBranchForm as FormValues } from '../schema'
 import type { Branch, CreateBranchInput } from '../types'
+import { useT } from '@/shared/i18n/lang'
 
 const FIELDS = ['name', 'code'] as const
 
@@ -22,6 +23,7 @@ export function CreateBranchForm() {
     defaultValues: { name: '', code: '' },
   })
   const { errors } = form.formState
+  const t = useT()
 
   const create = useApiMutation<Branch, CreateBranchInput, FormValues>({
     mutationFn: createBranch,
@@ -39,16 +41,22 @@ export function CreateBranchForm() {
     <form
       className="inline-form"
       noValidate
-      aria-label="Add branch"
+      aria-label={t('Add branch')}
       onSubmit={form.handleSubmit((values) => create.submit(values))}
     >
-      <Field id="branch-name" label="Branch name" error={errors.name?.message}>
+      <Field
+        id="branch-name"
+        label="Branch name"
+        error={errors.name?.message}
+        style={{ flex: '1 1 160px' }}
+      >
         <input
           {...fieldA11y('branch-name', errors.name?.message)}
           {...form.register('name')}
+          className="input"
           autoComplete="off"
           maxLength={NAME_MAX + 20}
-          placeholder="Mirpur"
+          placeholder={t('Mirpur')}
         />
       </Field>
       <Field
@@ -56,6 +64,7 @@ export function CreateBranchForm() {
         label="Code"
         error={errors.code?.message}
         hint="3 digits, starts every receipt number"
+        style={{ flex: '0 1 150px' }}
       >
         <input
           {...fieldA11y('branch-code', errors.code?.message)}
@@ -64,16 +73,16 @@ export function CreateBranchForm() {
           inputMode="numeric"
           maxLength={3}
           placeholder="001"
-          className="input-code"
+          className="input input-code"
         />
       </Field>
       <Button type="submit" pending={create.isPending} pendingText="Adding…">
-        Add branch
+        {t('Add branch')}
       </Button>
       {errors.root?.server && (
-        <p className="field-error" role="alert">
-          {errors.root.server.message}
-        </p>
+        <div style={{ flexBasis: '100%' }}>
+          <FieldError>{errors.root.server.message}</FieldError>
+        </div>
       )}
     </form>
   )

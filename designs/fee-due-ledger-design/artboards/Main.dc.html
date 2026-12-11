@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fee &amp; Due Ledger · Design system</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/a3dbb6738502132a0bf12739a38e98e9">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+.ds-sec{display:flex;flex-direction:column;gap:16px}
+.ds-h{display:flex;align-items:baseline;gap:14px}
+.ds-h h2{font-size:22px}
+.ds-num{font:700 13px/1 var(--mono);color:var(--orange)}
+.sw{display:flex;flex-direction:column;gap:8px;min-width:0}
+.sw-chip{height:64px;border-radius:12px;border:1px solid var(--border);display:flex;align-items:flex-end;justify-content:flex-end;padding:8px;font:700 12px/1 var(--mono)}
+.sw b{font-size:13.5px}
+.sw span{font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+.state-grid{display:grid;grid-template-columns:110px repeat(6,minmax(0,1fr));gap:14px 12px;align-items:center}
+.state-grid .col-h{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.state-grid .row-h{font-size:13.5px;font-weight:700}
+.ty-row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:20px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--border)}
+.ty-row:last-child{border-bottom:0}
+.ty-meta{font-size:12.5px;color:var(--muted);font-family:var(--mono);line-height:1.5}
+</style>
+</helmet>
+<div class="ledger theme-light" style="width: 1366px; padding: 64px; display: flex; flex-direction: column; gap: 56px; background: var(--bg)">
+
+<header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 760px">
+<div style="display: flex; align-items: center; gap: 14px">
+<span class="brand-mark" aria-hidden="true" style="width: 52px; height: 52px; font-size: 30px; border-radius: 15px">৳</span>
+<p class="eyebrow">Design system · v1 · light &amp; dark</p>
+</div>
+<h1 style="font-size: 48px; letter-spacing: -0.02em">Fee &amp; Due Ledger</h1>
+<p style="font-size: 18px; color: var(--muted); line-height: 1.55">Leaf green runs the shell and means money is in. Saffron orange means money is still owed, and marks the one button that collects it: <b class="bn" style="color: var(--orange)">টাকা নাও</b>. Red is kept for reversals only.</p>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 420px">
+<span class="meta">Inter + Hind Siliguri</span>
+<span class="meta">JetBrains Mono for numbers</span>
+<span class="meta">WCAG 2.2 AA</span>
+<span class="meta">Plain CSS · custom properties</span>
+</div>
+</header>
+
+<!-- 01 COLOUR -->
+<section class="ds-sec">
+<div class="ds-h"><span class="ds-num">01</span><h2>Colour tokens</h2><p class="muted">Contrast ratios are against the surface each token sits on.</p></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div class="panel" style="display: flex; flex-direction: column; gap: 18px">
+<div class="panel-head"><h3>Light</h3><span class="badge badge-neutral">.theme-light</span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<div class="sw"><div class="sw-chip" style="background: #F5F3EE"></div><b>--bg</b><span>#F5F3EE</span></div>
+<div class="sw"><div class="sw-chip" style="background: #FFFFFF"></div><b>--surface</b><span>#FFFFFF</span></div>
+<div class="sw"><div class="sw-chip" style="background: #E4E0D7"></div><b>--border</b><span>#E4E0D7</span></div>
+<div class="sw"><div class="sw-chip" style="background: #0E3B2A; color: #F1F7F3">11.5</div><b>--sb-bg</b><span>#0E3B2A</span></div>
+<div class="sw"><div class="sw-chip" style="background: #19231F; color: #fff">15.6</div><b>--text</b><span>#19231F</span></div>
+<div class="sw"><div class="sw-chip" style="background: #5A6660; color: #fff">5.9</div><b>--muted</b><span>#5A6660</span></div>
+<div class="sw"><div class="sw-chip" style="background: #15703F; color: #fff">6.1</div><b>--primary · paid</b><span>#15703F</span></div>
+<div class="sw"><div class="sw-chip" style="background: #E7F4EC; color: #0D4F2C">soft</div><b>--green-soft</b><span>#E7F4EC</span></div>
+<div class="sw"><div class="sw-chip" style="background: #C2410C; color: #fff">5.2</div><b>--pay · --due</b><span>#C2410C</span></div>
+<div class="sw"><div class="sw-chip" style="background: #FFF3E8; color: #C2410C">4.8</div><b>--orange-soft</b><span>#FFF3E8</span></div>
+<div class="sw"><div class="sw-chip" style="background: #B42318; color: #fff">6.6</div><b>--danger</b><span>#B42318</span></div>
+<div class="sw"><div class="sw-chip" style="background: #fff; outline: 3px solid #EA580C; outline-offset: -6px; color: #EA580C">3.6</div><b>--focus</b><span>#EA580C</span></div>
+</div>
+</div>
+<div class="panel theme-dark ledger" style="display: flex; flex-direction: column; gap: 18px; background: var(--surface)">
+<div class="panel-head"><h3>Dark</h3><span class="badge badge-neutral">.theme-dark</span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<div class="sw"><div class="sw-chip" style="background: #0D1311"></div><b>--bg</b><span>#0D1311</span></div>
+<div class="sw"><div class="sw-chip" style="background: #141C18"></div><b>--surface</b><span>#141C18</span></div>
+<div class="sw"><div class="sw-chip" style="background: #29352F"></div><b>--border</b><span>#29352F</span></div>
+<div class="sw"><div class="sw-chip" style="background: #08100C; color: #E7EEEA">16.0</div><b>--sb-bg</b><span>#08100C</span></div>
+<div class="sw"><div class="sw-chip" style="background: #E7EEEA; color: #141C18">14.8</div><b>--text</b><span>#E7EEEA</span></div>
+<div class="sw"><div class="sw-chip" style="background: #9DABA4; color: #141C18">7.3</div><b>--muted</b><span>#9DABA4</span></div>
+<div class="sw"><div class="sw-chip" style="background: #2FB872; color: #04210F">6.7</div><b>--primary · paid</b><span>#2FB872</span></div>
+<div class="sw"><div class="sw-chip" style="background: #12291E; color: #8BE6B4">soft</div><b>--green-soft</b><span>#12291E</span></div>
+<div class="sw"><div class="sw-chip" style="background: #F97316; color: #1A0A00">6.4</div><b>--pay · --due</b><span>#F97316 / #FB923C</span></div>
+<div class="sw"><div class="sw-chip" style="background: #2A1A0D; color: #FB923C">7.0</div><b>--orange-soft</b><span>#2A1A0D</span></div>
+<div class="sw"><div class="sw-chip" style="background: #DC2626; color: #fff">4.8</div><b>--danger</b><span>#DC2626 / #F87171</span></div>
+<div class="sw"><div class="sw-chip" style="background: #141C18; outline: 3px solid #FDBA74; outline-offset: -6px; color: #FDBA74">10.3</div><b>--focus</b><span>#FDBA74</span></div>
+</div>
+</div>
+</div>
+<div class="callout callout-info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg><p><b>Meaning never rides on colour alone.</b> Due amounts are bold and sit on an orange card titled “Due”; reversals carry a real minus sign (−৳) plus a “Reversed” badge; paid rows carry a ✓ and the word “Paid”. Orange (L≈47) and danger red (L≈38) also differ in lightness.</p></div>
+</section>
+
+<!-- 02 TYPE + SPACING -->
+<section class="ds-sec">
+<div class="ds-h"><span class="ds-num">02</span><h2>Typography, spacing &amp; shape</h2></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: start">
+<div class="panel">
+<div class="ty-row"><div class="ty-meta">H1 · 28 / 700<br>lh 1.25</div><div style="font-size: 28px; font-weight: 700; line-height: 1.25">Student তালিকা</div></div>
+<div class="ty-row"><div class="ty-meta">H2 · 18 / 650</div><div style="font-size: 18px; font-weight: 650">টাকা নাও · দৈনিক collection</div></div>
+<div class="ty-row"><div class="ty-meta">Body · 15 / 400<br>lh 1.6 (room for Bangla matras)</div><div>Nusrat Jahan, তাহমিদ হাসান and মেহজাবিন সরকার paid at Farmgate today.</div></div>
+<div class="ty-row"><div class="ty-meta">Money hero · 34 / 750<br>tabular-nums</div><div style="font-size: 34px; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -0.015em">৳ 1,25,000 <span style="color: var(--danger)">−৳ 17,900</span></div></div>
+<div class="ty-row"><div class="ty-meta">Mono · 14 / 500<br>receipt, reg. no, mobile</div><div class="mono" style="font-size: 15px">0010000042 · 0012600024 · 01712345678</div></div>
+<div class="ty-row"><div class="ty-meta">Small · 13 / 500</div><div class="hint">Leave empty to use the current time. Today or yesterday only, in Dhaka time.</div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 24px">
+<div class="panel" style="display: flex; flex-direction: column; gap: 14px">
+<h3>Spacing (4-pt)</h3>
+<div style="display: flex; align-items: flex-end; gap: 10px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 4px; height: 4px; background: var(--orange-bright); border-radius: 2px"></span><span class="ty-meta">4</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; background: var(--orange-bright); border-radius: 2px"></span><span class="ty-meta">8</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; background: var(--orange-bright); border-radius: 2px"></span><span class="ty-meta">12</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 16px; height: 16px; background: var(--orange-bright); border-radius: 3px"></span><span class="ty-meta">16</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 24px; height: 24px; background: var(--orange-bright); border-radius: 3px"></span><span class="ty-meta">24</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 32px; height: 32px; background: var(--orange-bright); border-radius: 4px"></span><span class="ty-meta">32</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 48px; height: 48px; background: var(--orange-bright); border-radius: 4px"></span><span class="ty-meta">48</span></div>
+</div>
+</div>
+<div class="panel" style="display: flex; flex-direction: column; gap: 14px">
+<h3>Radii &amp; elevation</h3>
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+<div style="width: 64px; height: 52px; border: 2px solid var(--border-strong); border-radius: 6px; display: grid; place-items: center" class="ty-meta">6</div>
+<div style="width: 64px; height: 52px; border: 2px solid var(--border-strong); border-radius: 10px; display: grid; place-items: center" class="ty-meta">10</div>
+<div style="width: 64px; height: 52px; border: 2px solid var(--border-strong); border-radius: 14px; display: grid; place-items: center; box-shadow: var(--shadow-sm)" class="ty-meta">14</div>
+<div style="width: 64px; height: 52px; border: 1px solid var(--border); border-radius: 18px; display: grid; place-items: center; box-shadow: var(--shadow); background: var(--surface)" class="ty-meta">18</div>
+<div style="width: 64px; height: 52px; border-radius: 999px; display: grid; place-items: center; box-shadow: var(--shadow-lg); background: var(--surface)" class="ty-meta">pill</div>
+</div>
+</div>
+<div class="panel" style="display: flex; flex-direction: column; gap: 10px">
+<h3>Breakpoints</h3>
+<p style="font-size: 14px"><b>≤ 640</b> phone: menu becomes a top bar with scrollable tabs; tables turn into cards or scroll.</p>
+<p style="font-size: 14px"><b>641–1024</b> tablet: 224 px sidebar, panels stack in one column.</p>
+<p style="font-size: 14px"><b>&gt; 1024</b> desktop: 256 px sidebar, two-column work areas.</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 03 BUTTONS -->
+<section class="ds-sec">
+<div class="ds-h"><span class="ds-num">03</span><h2>Buttons</h2><p class="muted">Pending = disabled + new label + spinner + aria-busy, so a double-click can never pay twice.</p></div>
+<div class="panel">
+<div class="state-grid">
+<span></span><span class="col-h">Default</span><span class="col-h">Hover</span><span class="col-h">Focus</span><span class="col-h">Active</span><span class="col-h">Disabled</span><span class="col-h">Pending</span>
+
+<span class="row-h">Pay (hero)</span>
+<div><button type="button" class="btn btn-pay">টাকা নাও</button></div>
+<div><button type="button" class="btn btn-pay is-hover">টাকা নাও</button></div>
+<div><button type="button" class="btn btn-pay is-focus">টাকা নাও</button></div>
+<div><button type="button" class="btn btn-pay is-active">টাকা নাও</button></div>
+<div><button type="button" class="btn btn-pay" disabled="">টাকা নাও</button></div>
+<div><button type="button" class="btn btn-pay" disabled="" aria-busy="true"><span class="spinner"></span>Saving…</button></div>
+
+<span class="row-h">Primary</span>
+<div><button type="button" class="btn btn-primary">Add branch</button></div>
+<div><button type="button" class="btn btn-primary is-hover">Add branch</button></div>
+<div><button type="button" class="btn btn-primary is-focus">Add branch</button></div>
+<div><button type="button" class="btn btn-primary is-active">Add branch</button></div>
+<div><button type="button" class="btn btn-primary" disabled="">Add branch</button></div>
+<div><button type="button" class="btn btn-primary" disabled="" aria-busy="true"><span class="spinner"></span>Adding…</button></div>
+
+<span class="row-h">Secondary</span>
+<div><button type="button" class="btn btn-secondary">Pay full due</button></div>
+<div><button type="button" class="btn btn-secondary is-hover">Pay full due</button></div>
+<div><button type="button" class="btn btn-secondary is-focus">Pay full due</button></div>
+<div><button type="button" class="btn btn-secondary is-active">Pay full due</button></div>
+<div><button type="button" class="btn btn-secondary" disabled="">Next →</button></div>
+<div><button type="button" class="btn btn-secondary" disabled="" aria-busy="true"><span class="spinner"></span>Loading…</button></div>
+
+<span class="row-h">Danger</span>
+<div><button type="button" class="btn btn-danger">Reverse payment</button></div>
+<div><button type="button" class="btn btn-danger is-hover">Reverse payment</button></div>
+<div><button type="button" class="btn btn-danger is-focus">Reverse payment</button></div>
+<div><button type="button" class="btn btn-danger is-active">Reverse payment</button></div>
+<div><button type="button" class="btn btn-danger" disabled="">Reverse payment</button></div>
+<div><button type="button" class="btn btn-danger" disabled="" aria-busy="true"><span class="spinner"></span>Reversing…</button></div>
+
+<span class="row-h">Link</span>
+<div><button type="button" class="btn btn-link">Change fee</button></div>
+<div><button type="button" class="btn btn-link is-hover">Change fee</button></div>
+<div><button type="button" class="btn btn-link is-focus">History</button></div>
+<div><button type="button" class="btn btn-link is-active">Retry</button></div>
+<div><button type="button" class="btn btn-link" disabled="">Remove</button></div>
+<div><span class="muted" style="font-size: 13px">no pending state</span></div>
+
+<span class="row-h">Small (table)</span>
+<div><button type="button" class="btn btn-secondary btn-small"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-15-6.7L3 13"></path></svg>Reverse</button></div>
+<div><button type="button" class="btn btn-secondary btn-small is-hover"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-15-6.7L3 13"></path></svg>Reverse</button></div>
+<div><button type="button" class="btn btn-secondary btn-small is-focus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-15-6.7L3 13"></path></svg>Reverse</button></div>
+<div><button type="button" class="btn btn-secondary btn-small is-active"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-15-6.7L3 13"></path></svg>Reverse</button></div>
+<div><button type="button" class="btn btn-secondary btn-small" disabled="" title="Choose a branch first">Reverse</button></div>
+<div><span class="muted" style="font-size: 13px">opens dialog</span></div>
+</div>
+</div>
+</section>
+
+<!-- 04 FIELDS -->
+<section class="ds-sec">
+<div class="ds-h"><span class="ds-num">04</span><h2>Form fields</h2><p class="muted">Label above, control, then hint, or an error that replaces the hint.</p></div>
+<div class="panel" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 32px">
+<div class="field"><label class="label" for="f1">Student name</label><input id="f1" class="input" placeholder="Nusrat Jahan"><span class="hint">Bangla or English, up to 100 characters.</span></div>
+<div class="field"><label class="label" for="f2">Mobile</label><input id="f2" class="input mono is-focus" value="0171234"><span class="hint">11 digits, e.g. 01712345678. +880 is fine too.</span></div>
+<div class="field"><label class="label" for="f3">Branch name</label><input id="f3" class="input" aria-invalid="true" value=""><p class="error" role="alert"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>Name is required.</p></div>
+
+<div class="field"><label class="label" for="f4">Amount (৳)</label><div class="input-with-action"><input id="f4" class="input input-money input-xl" inputmode="numeric" value="3,000"><button type="button" class="btn btn-secondary">Pay full due</button></div><span class="hint">Commas are fine: 1,500.</span></div>
+<div class="field"><label class="label" for="f5">Code</label><input id="f5" class="input input-code" value="004" placeholder="001"><span class="hint">3 digits, starts every receipt number</span></div>
+<div class="field"><label class="label" for="f6">Program</label><span class="select-wrap"><select id="f6" class="select"><option>Udvash HSC 2027 Academic</option><option>Choose a program…</option></select><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span></div>
+
+<div class="field"><label class="label" for="f7">Date (Dhaka)</label><input id="f7" class="input" type="date" value="2026-12-11"></div>
+<div class="field"><label class="label" for="f8">Received at <span class="label-opt">(optional)</span></label><input id="f8" class="input" type="datetime-local" value="2026-12-11T10:15"></div>
+<div class="field"><span class="label">Filter</span><label class="check-inline is-on"><input class="checkbox" type="checkbox" checked="">Due &gt; 0 only</label></div>
+
+<div class="field" style="grid-column: span 2"><label class="label" for="f9">Reason</label><textarea id="f9" class="textarea" rows="3" aria-invalid="true">Typo</textarea><p class="error" role="alert"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>Give a reason of at least 5 characters.</p></div>
+<div class="field"><span class="label">Form-level server error</span><p class="error form-error" role="alert"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>Amount 5000 is more than the current due of 4500.</p></div>
+
+<div class="field" style="grid-column: span 2"><span class="label">Course rows (admission) and quick-pick chips</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<label class="check-row is-on"><input class="checkbox" type="checkbox" checked=""><span class="cr-name">Physics</span><span class="money">৳ 6,000</span></label>
+<label class="check-row is-off"><input class="checkbox" type="checkbox"><span class="cr-name">ICT</span><span class="money">৳ 3,200</span></label>
+</div></div>
+<div class="field"><span class="label">Discount (%)</span><div class="chips"><button type="button" class="chip" aria-pressed="false">0</button><button type="button" class="chip" aria-pressed="true">10</button><button type="button" class="chip" aria-pressed="false">25</button><button type="button" class="chip" aria-pressed="false">50</button><button type="button" class="chip" aria-pressed="false">100</button></div></div>
+</div>
+</section>
+
+<!-- 05 DATA DISPLAY -->
+<section class="ds-sec">
+<div class="ds-h"><span class="ds-num">05</span><h2>Money, badges &amp; summary cards</h2></div>
+<div class="panel" style="display: flex; flex-wrap: wrap; gap: 28px; align-items: center">
+<span class="money" style="font-size: 18px; font-weight: 600">৳ 4,500</span>
+<span class="money money-due" style="font-size: 18px">৳ 14,730</span>
+<span class="money money-paid" style="font-size: 18px">৳ 12,000</span>
+<span class="money money-neg" style="font-size: 18px">−৳ 17,900</span>
+<span class="mono" style="font-size: 16px; font-weight: 600">0010000042</span>
+<span class="badge badge-active"><span class="dot"></span>Active</span>
+<span class="badge badge-reversed"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>Reversed</span>
+<span class="badge badge-paid"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Paid</span>
+<span class="badge badge-live"><span class="dot"></span>Live</span>
+<span class="badge badge-hist"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>Historical</span>
+<div class="due-cell" style="align-items: flex-start"><span class="money money-due">৳ 14,730</span><span class="mini-meter" role="img" aria-label="45% paid"><span style="width: 45%"></span></span></div>
+</div>
+<dl class="cards">
+<div class="card"><dt>Payable</dt><dd>৳ 26,730</dd><span class="card-sub">Fixed at admission</span></div>
+<div class="card card-due"><dt><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4M12 17h.01"></path></svg>Due</dt><dd>৳ 14,730</dd><span class="card-sub">summary-card-due · due &gt; 0</span></div>
+<div class="card card-net"><dt>Net cash</dt><dd>৳ 1,07,500</dd><span class="card-sub">summary-card-net</span></div>
+<div class="card card-net is-neg"><dt>Net cash</dt><dd>−৳ 2,000</dd><span class="card-sub">net below zero</span></div>
+</dl>
+</section>
+
+<!-- 06 FEEDBACK -->
+<section class="ds-sec">
+<div class="ds-h"><span class="ds-num">06</span><h2>Feedback</h2><p class="muted">Every save gets a toast and an on-page confirmation.</p></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div class="success-hero"><span class="tick"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><p style="flex: 1; font-size: 16px; font-weight: 600">Receipt <span class="mono">0010000042</span> issued for ৳ 3,000.</p><a class="btn btn-primary" href="Receipt.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>Print receipt</a></div>
+<div class="callout callout-warn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4M12 17h.01"></path></svg><p>Mobile <span class="mono">01712345678</span> is already used in this program by Rahim Uddin (<span class="mono">0012600003</span>). The student was admitted anyway; check this is not a duplicate.</p></div>
+<div class="callout callout-info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg><p>A fee change applies to new admissions only. Students already admitted keep the fee they were admitted with.</p></div>
+<div class="query-error" role="alert"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>Cannot reach the server. Check your connection and try again.<button type="button" class="btn btn-link">Retry</button></div>
+<div class="panel" style="padding: 0">
+<div class="empty"><span class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M18 17V9M13 17V5M8 17v-3"></path></svg></span><strong>No programs yet. Add the first one above.</strong></div>
+</div>
+<div class="panel" style="display: flex; flex-direction: column; gap: 14px">
+<span class="eyebrow">Skeleton · Loading students…</span>
+<div style="display: grid; grid-template-columns: 1fr 2fr 1.4fr 1fr; gap: 16px"><span class="sk" style="height: 10px"></span><span class="sk" style="height: 10px"></span><span class="sk" style="height: 10px"></span><span class="sk" style="height: 10px"></span></div>
+<div style="display: grid; grid-template-columns: 1fr 2fr 1.4fr 1fr; gap: 16px"><span class="sk"></span><span class="sk" style="width: 70%"></span><span class="sk"></span><span class="sk" style="width: 60%; justify-self: end"></span></div>
+<div style="display: grid; grid-template-columns: 1fr 2fr 1.4fr 1fr; gap: 16px"><span class="sk"></span><span class="sk" style="width: 85%"></span><span class="sk" style="width: 80%"></span><span class="sk" style="width: 50%; justify-self: end"></span></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<span class="eyebrow">Toasts · bottom-right, 5 s, × to dismiss</span>
+<div class="toasts is-static" role="status">
+<div class="toast toast-success"><span class="toast-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Receipt <span class="mono">0010000042</span> issued</span><button type="button" class="toast-close" aria-label="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>
+<div class="toast toast-success"><span class="toast-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>Physics: fee changed from ৳ 6,000 to ৳ 6,500</span><button type="button" class="toast-close" aria-label="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>
+<div class="toast toast-error"><span class="toast-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6M12 17h.01"></path></svg></span><span>The server had a problem. Please try again in a moment.</span><button type="button" class="toast-close" aria-label="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>
+<div class="toast toast-info"><span class="toast-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 11v6M12 7h.01"></path></svg></span><span>Physics: fee unchanged</span><button type="button" class="toast-close" aria-label="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>
+</div>
+<span class="eyebrow" style="margin-top: 10px">Pagination</span>
+<div class="panel" style="padding: 0"><nav class="pager" aria-label="Pages" style="border-top: 0"><button type="button" class="btn btn-secondary btn-small">← Previous</button><span class="pager-status">Page 2 of 5</span><button type="button" class="btn btn-secondary btn-small">Next →</button></nav></div>
+<span class="eyebrow" style="margin-top: 10px">Refreshing table</span>
+<div class="panel busy-wrap" style="padding: 18px 20px" aria-busy="true"><span class="busy-bar"></span><p class="muted" style="font-size: 14px">A 3 px orange bar slides across the top of the table while new rows load over old ones; old rows dim to 55%.</p></div>
+</div>
+</div>
+</section>
+
+<!-- 07 SHELL STATES -->
+<section class="ds-sec">
+<div class="ds-h"><span class="ds-num">07</span><h2>Branch selector, gate &amp; dialog</h2><p class="muted">Taking money with the wrong branch is a real mistake, so the selector sits at the top of the sidebar and nags until set.</p></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<div class="sidebar" style="border-radius: 16px; min-height: 0; height: auto; padding: 14px">
+<div class="branch-box"><span class="branch-label"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>Branch</span><span class="select-wrap"><select class="branch-select" aria-label="Branch"><option>001 · Farmgate</option></select><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="branch-note">Receipts and reports use this branch.</span></div>
+<span class="sb-clock" style="padding: 4px 2px 0">Chosen</span>
+</div>
+<div class="sidebar" style="border-radius: 16px; min-height: 0; height: auto; padding: 14px">
+<div class="branch-box is-none"><span class="branch-label"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4M12 17h.01"></path></svg>Branch</span><span class="select-wrap"><select class="branch-select" aria-label="Branch"><option>— Select your branch —</option></select><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span><span class="branch-note">Pick the branch this desk works at.</span></div>
+<span class="sb-clock" style="padding: 4px 2px 0">Not chosen</span>
+</div>
+<div class="sidebar" style="border-radius: 16px; min-height: 0; height: auto; padding: 14px">
+<div class="branch-box"><span class="branch-label">Branch</span><span class="select-wrap"><select class="branch-select" aria-label="Branch" disabled=""><option>Loading…</option></select><span style="position: absolute; right: 12px; top: 15px; color: var(--sb-muted)" class="spinner"></span></span></div>
+<span class="sb-clock" style="padding: 4px 2px 0">Loading</span>
+</div>
+<div class="sidebar" style="border-radius: 16px; min-height: 0; height: auto; padding: 14px">
+<div class="branch-box"><span class="branch-label">Branch</span><p class="branch-err"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>Branches unavailable</p><div><button type="button" class="sb-link-btn">Retry</button></div></div>
+<span class="sb-clock" style="padding: 4px 2px 0">Error</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div class="gate" role="note"><span class="gate-arrow"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></span><div><strong>Select your branch first.</strong><p class="muted" style="margin-top: 4px">Use the Branch box at the top of the menu. It decides the receipt series and which reports you see.</p></div></div>
+<div class="panel callout-error" style="display: flex; flex-direction: column; gap: 10px; border-color: var(--danger-line); background: var(--danger-soft)">
+<h2 style="color: var(--danger-ink)">This screen hit an unexpected problem.</h2>
+<p class="mono" style="font-size: 13px; color: var(--danger-ink)">TypeError: Cannot read properties of undefined (reading 'due')</p>
+<div><button type="button" class="btn btn-secondary">Try again</button></div>
+</div>
+<div class="panel" style="display: flex; gap: 20px; align-items: center">
+<span class="brand-mark" aria-hidden="true" style="width: 64px; height: 64px; font-size: 22px; font-family: var(--mono)">404</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><h2 style="font-size: 22px">Page not found</h2><p class="muted">This address isn’t in the ledger.</p><a href="Students.dc.html" style="font-weight: 600">Go to the student list</a></div>
+</div>
+</div>
+<div style="position: relative; border-radius: 18px; background: rgba(6,18,12,.58); padding: 40px 32px; display: flex; justify-content: center">
+<dialog open="" class="dlg" aria-labelledby="dlg-t" style="width: 100%">
+<div class="dlg-head"><span class="dlg-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-15-6.7L3 13"></path></svg></span><h2 id="dlg-t">Reverse receipt <span class="mono">0010000026</span>?</h2></div>
+<div class="dlg-body">
+<p>Receipt <span class="mono">0010000026</span> for <b>৳ 3,500</b> will no longer count as paid, so the due goes up by that amount. The receipt number is never reused.</p>
+<div class="field"><label class="label" for="dr">Reason</label><textarea id="dr" class="textarea" rows="3">Cheque bounced; cash not received</textarea><span class="hint">At least 5 characters.</span></div>
+</div>
+<div class="dlg-foot"><button type="button" class="btn btn-secondary">Cancel</button><button type="button" class="btn btn-danger">Reverse payment</button></div>
+</dialog>
+</div>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":4900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

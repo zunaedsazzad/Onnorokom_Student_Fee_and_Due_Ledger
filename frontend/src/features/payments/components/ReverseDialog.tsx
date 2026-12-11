@@ -10,12 +10,13 @@ import { useApiMutation } from '@/shared/hooks/useApiMutation'
 import { useIdempotencyKey } from '@/shared/hooks/useIdempotencyKey'
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
-import { Field } from '@/shared/ui/Field'
+import { Field, FieldError } from '@/shared/ui/Field'
 import { fieldA11y } from '@/shared/ui/fieldA11y'
 import { Money } from '@/shared/ui/Money'
 import { reversePayment, type ReversePaymentVariables } from '../api'
 import { REASON_MAX, REASON_MIN, reversalSchema, type ReversalForm } from '../schema'
 import type { ReversePaymentResult } from '../types'
+import { useT } from '@/shared/i18n/lang'
 
 const FIELDS = ['reason'] as const
 
@@ -33,6 +34,7 @@ interface Props {
  */
 export function ReverseDialog({ payment, branchId, onClose }: Props) {
   const formId = useId()
+  const t = useT()
   const queryClient = useQueryClient()
   const idempotency = useIdempotencyKey()
   const form = useForm<ReversalForm>({
@@ -63,7 +65,7 @@ export function ReverseDialog({ payment, branchId, onClose }: Props) {
       }
     },
     invalidate: [studentKeys.all, reportKeys.all],
-    successMessage: (result) => `Receipt ${result.reversal.receiptNo} reversed`,
+    successMessage: (result) => t('Receipt {no} reversed', { no: result.reversal.receiptNo }),
     onSuccess: close,
     form: { setError: form.setError, fields: FIELDS },
   })
@@ -81,14 +83,23 @@ export function ReverseDialog({ payment, branchId, onClose }: Props) {
   return (
     <Dialog
       open={payment !== null}
-      title={payment ? `Reverse receipt ${payment.receiptNo}?` : ''}
+      icon="undo"
+      title={
+        payment ? (
+          <>
+            {t('Reverse receipt')} <span className="mono">{payment.receiptNo}</span>?
+          </>
+        ) : (
+          ''
+        )
+      }
       onClose={() => {
         if (!reverse.isPending) close()
       }}
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={reverse.isPending}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button
             type="submit"
@@ -97,40 +108,45 @@ export function ReverseDialog({ payment, branchId, onClose }: Props) {
             pending={reverse.isPending}
             pendingText="Reversing…"
           >
-            Reverse payment
+            {t('Reverse payment')}
           </Button>
         </>
       }
     >
       {payment && (
-        <form id={formId} noValidate aria-label="Reverse payment" onSubmit={onSubmit}>
+        <form
+          id={formId}
+          noValidate
+          aria-label={t('Reverse payment')}
+          onSubmit={onSubmit}
+          style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+        >
           <p>
-            Receipt <span className="mono">{payment.receiptNo}</span> for{' '}
-            <strong>
+            {t('Receipt')} <span className="mono">{payment.receiptNo}</span> {t('for')}{' '}
+            <b>
               <Money amount={payment.amount} />
-            </strong>{' '}
-            will no longer count as paid, so the due goes up by that amount. The receipt number is
-            never reused.
+            </b>{' '}
+            {t(
+              'will no longer count as paid, so the due goes up by that amount. The receipt number is never reused.',
+            )}
           </p>
           <Field
             id="reverse-reason"
             label="Reason"
             error={errors.reason?.message}
-            hint={`At least ${REASON_MIN} characters.`}
+            hint={t('At least {n} characters.', { n: REASON_MIN })}
           >
             <textarea
               {...fieldA11y('reverse-reason', errors.reason?.message)}
               {...form.register('reason')}
+              className="textarea"
               rows={3}
               maxLength={REASON_MAX}
+              disabled={reverse.isPending}
               autoFocus
             />
           </Field>
-          {errors.root?.server && (
-            <p className="field-error" role="alert">
-              {errors.root.server.message}
-            </p>
-          )}
+          {errors.root?.server && <FieldError>{errors.root.server.message}</FieldError>}
         </form>
       )}
     </Dialog>

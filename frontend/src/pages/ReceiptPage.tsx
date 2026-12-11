@@ -7,10 +7,8 @@ export function ReceiptPage() {
   const { paymentId = '' } = useParams()
   const receipt = useReceipt(paymentId)
   return (
-    <section>
-      <QueryState query={receipt} loadingLabel="Loading receipt…">
-        {(data) => <ReceiptView receipt={data} />}
-      </QueryState>
-    </section>
+    <QueryState query={receipt} loadingLabel="Loading receipt…">
+      {(data) => <ReceiptView receipt={data} />}
+    </QueryState>
   )
 }

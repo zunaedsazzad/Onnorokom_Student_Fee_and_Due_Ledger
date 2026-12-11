@@ -27,3 +27,10 @@ export function formatDhakaDateTime(value: string | Date): string {
 export function dhakaDate(value: Date = new Date()): string {
   return isoDateFormat.format(value)
 }
+
+/** A calendar date (YYYY-MM-DD) moved by whole days; no time zone involved. */
+export function addDays(isoDate: string, days: number): string {
+  const date = new Date(`${isoDate}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}

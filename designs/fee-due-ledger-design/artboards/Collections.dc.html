@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>দৈনিক collection</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/a3dbb6738502132a0bf12739a38e98e9">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+.report-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 22px;border-radius:14px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+.report-head h2{font-size:22px}
+.day-nav{display:flex;align-items:flex-end;gap:6px}
+.day-nav .btn{min-height:44px;width:44px;padding:0}
+.stu-cell a{font-weight:600}
+</style>
+</helmet>
+<div class="ledger {{themeClass}} app">
+<div class="sb-slot"><dc-import name="Sidebar" active="collections" dark="{{dark}}" branch-state="{{branchState}}" on-toggle-theme="{{toggleTheme}}" hint-size="256px,900px"></dc-import></div>
+<main class="main">
+<div class="main-inner">
+<header class="page-head">
+<div class="page-head-text"><h1><span class="bn">দৈনিক</span> collection</h1><p class="muted">End-of-day cash for counting the drawer and handing over to accounts.</p></div>
+<sc-if value="{{notGate}}" hint-placeholder-val="{{ true }}">
+<div class="toolbar no-print">
+<div class="day-nav">
+<button type="button" class="btn btn-secondary" aria-label="Previous day"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+<div class="field"><label class="label" for="dt">Date (Dhaka)</label><input id="dt" class="input" type="date" value="{{dateVal}}" max="2026-12-11" style="width: 170px"></div>
+<button type="button" class="btn btn-secondary" aria-label="Next day" disabled="{{isToday}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+</div>
+<button type="button" class="btn btn-secondary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>Print</button>
+<a class="btn btn-secondary" href="#csv" download=""><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path><path d="M12 15V3"></path></svg>Download CSV</a>
+</div>
+</sc-if>
+</header>
+
+<sc-if value="{{gate}}" hint-placeholder-val="{{ false }}">
+<div class="gate" role="note"><span class="gate-arrow"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></span><div><strong>Select your branch first.</strong><p class="muted" style="margin-top: 4px">Use the Branch box at the top of the menu. The report shows that branch’s cash.</p></div></div>
+</sc-if>
+
+<sc-if value="{{loading}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 24px" aria-busy="true">
+<p class="muted" style="display: flex; align-items: center; gap: 10px; font-weight: 600"><span class="spinner" style="color: var(--orange-bright)"></span>Loading report…</p>
+<div class="cards"><div class="card"><span class="sk" style="width: 50%"></span><span class="sk" style="height: 26px; width: 70%; margin-top: 8px"></span></div><div class="card"><span class="sk" style="width: 60%"></span><span class="sk" style="height: 26px; width: 80%; margin-top: 8px"></span></div><div class="card"><span class="sk" style="width: 55%"></span><span class="sk" style="height: 26px; width: 60%; margin-top: 8px"></span></div><div class="card"><span class="sk" style="width: 45%"></span><span class="sk" style="height: 26px; width: 75%; margin-top: 8px"></span></div></div>
+<div class="panel" style="display: flex; flex-direction: column; gap: 20px"><span class="sk" style="width: 140px; height: 16px"></span><span class="sk"></span><span class="sk" style="width: 92%"></span><span class="sk" style="width: 96%"></span><span class="sk" style="width: 88%"></span></div>
+</div>
+</sc-if>
+
+<sc-if value="{{showReport}}" hint-placeholder-val="{{ true }}">
+<div class="report-head">
+<div style="display: flex; flex-direction: column; gap: 2px"><span class="eyebrow">Daily collection report</span><h2>{{heading}}</h2></div>
+<sc-if value="{{isToday}}" hint-placeholder-val="{{ true }}"><span class="badge badge-live"><span class="dot"></span>Today · still open</span></sc-if>
+</div>
+
+<dl class="cards">
+<div class="card {{zeroClass}}"><dt>Payments</dt><dd>{{count}}</dd><span class="card-sub">receipts issued</span></div>
+<div class="card {{zeroClass}}"><dt>Gross collected</dt><dd>{{gross}}</dd><span class="card-sub">before reversals</span></div>
+<div class="card {{zeroClass}}"><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-15-6.7L3 13"></path></svg>{{revLabel}}</dt><dd class="{{revClass}}">{{reversed}}</dd><span class="card-sub">taken back out</span></div>
+<div class="card card-net {{netClass}}"><dt>Net cash</dt><dd>{{net}}</dd><span class="card-sub" style="color: inherit">should be in the drawer</span></div>
+</dl>
+
+<section class="panel panel-flush" aria-labelledby="p-h">
+<div class="panel-head"><div class="panel-title"><span class="title-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle></svg></span><h2 id="p-h">Payments</h2></div></div>
+<sc-if value="{{busy}}" hint-placeholder-val="{{ true }}">
+<div class="table-scroll"><table class="tbl" style="width: 100%; min-width: 600px">
+<thead><tr><th scope="col" style="width: 18%">Receipt</th><th scope="col" style="width: 44%">Student</th><th scope="col" style="width: 16%; text-align: right">Amount</th><th scope="col" style="width: 22%">Received</th></tr></thead>
+<tbody>
+<tr><td><a class="mono" href="Receipt.dc.html" title="Open the printable receipt">0010000037</a></td><td class="stu-cell"><a href="StudentDetail.dc.html">Rakib Mahmud</a> <span class="mono muted" style="font-size: 12.5px">0012600022</span></td><td class="num money" style="font-weight: 600">৳ 10,000</td><td>11 Dec 2026, 09:12 am</td></tr>
+<tr><td><a class="mono" href="Receipt.dc.html" title="Open the printable receipt">0010000038</a></td><td class="stu-cell"><a href="StudentDetail.dc.html">Farhana Akter</a> <span class="mono muted" style="font-size: 12.5px">0022600014</span></td><td class="num money" style="font-weight: 600">৳ 5,000</td><td>11 Dec 2026, 09:30 am</td></tr>
+<tr><td><a class="mono" href="Receipt.dc.html" title="Open the printable receipt">0010000039</a></td><td class="stu-cell"><a class="bn" href="StudentDetail.dc.html">তাহমিদ হাসান</a> <span class="mono muted" style="font-size: 12.5px">0012600031</span></td><td class="num money" style="font-weight: 600">৳ 12,500</td><td>11 Dec 2026, 09:48 am</td></tr>
+<tr><td><a class="mono" href="Receipt.dc.html" title="Open the printable receipt">0010000040</a></td><td class="stu-cell"><a href="StudentDetail.dc.html">Tanvir Hossain</a> <span class="mono muted" style="font-size: 12.5px">0012600027</span></td><td class="num money" style="font-weight: 600">৳ 6,000</td><td>11 Dec 2026, 09:55 am</td></tr>
+<tr><td><a class="mono" href="Receipt.dc.html" title="Open the printable receipt">0010000041</a></td><td class="stu-cell"><a href="StudentDetail.dc.html">Arif Chowdhury</a> <span class="mono muted" style="font-size: 12.5px">0032600007</span></td><td class="num money" style="font-weight: 600">৳ 15,000</td><td>11 Dec 2026, 10:02 am</td></tr>
+<tr><td><a class="mono" href="Receipt.dc.html" title="Open the printable receipt">0010000042</a></td><td class="stu-cell"><a href="StudentDetail.dc.html">Nusrat Jahan</a> <span class="mono muted" style="font-size: 12.5px">0012600024</span></td><td class="num money" style="font-weight: 600">৳ 3,000</td><td>11 Dec 2026, 10:15 am</td></tr>
+<tr><td><a class="mono" href="Receipt.dc.html" title="Open the printable receipt">0010000043</a></td><td class="stu-cell"><a class="bn" href="StudentDetail.dc.html">মেহজাবিন সরকার</a> <span class="mono muted" style="font-size: 12.5px">0012600033</span></td><td class="num money" style="font-weight: 600">৳ 10,000</td><td>11 Dec 2026, 11:40 am</td></tr>
+<tr><td><a class="mono" href="Receipt.dc.html" title="Open the printable receipt">0010000044</a></td><td class="stu-cell"><a href="StudentDetail.dc.html">Sabbir Ahmed</a> <span class="mono muted" style="font-size: 12.5px">0022600018</span></td><td class="num money" style="font-weight: 600">৳ 8,000</td><td>11 Dec 2026, 12:25 pm</td></tr>
+<tr><td><a class="mono" href="Receipt.dc.html" title="Open the printable receipt">0010000045</a></td><td class="stu-cell"><a class="bn" href="StudentDetail.dc.html">আরিয়ান রহমান</a> <span class="mono muted" style="font-size: 12.5px">0012600029</span></td><td class="num money" style="font-weight: 600">৳ 6,000</td><td>11 Dec 2026, 02:05 pm</td></tr>
+<tr><td><a class="mono" href="Receipt.dc.html" title="Open the printable receipt">0010000046</a></td><td class="stu-cell"><a href="StudentDetail.dc.html">Afsana Mimi</a> <span class="mono muted" style="font-size: 12.5px">0012600011</span></td><td class="num money" style="font-weight: 600">৳ 12,000</td><td>11 Dec 2026, 03:20 pm</td></tr>
+<tr><td><a class="mono" href="Receipt.dc.html" title="Open the printable receipt">0010000047</a></td><td class="stu-cell"><a href="StudentDetail.dc.html">Ayesha Siddiqua</a> <span class="mono muted" style="font-size: 12.5px">0012600019</span></td><td class="num money" style="font-weight: 600">৳ 14,500</td><td>11 Dec 2026, 04:45 pm</td></tr>
+<tr><td><a class="mono" href="Receipt.dc.html" title="Open the printable receipt">0010000048</a></td><td class="stu-cell"><a href="StudentDetail.dc.html">Imran Kabir</a> <span class="mono muted" style="font-size: 12.5px">0042600003</span></td><td class="num money" style="font-weight: 600">৳ 11,000</td><td>11 Dec 2026, 06:10 pm</td></tr>
+</tbody>
+<tfoot><tr><th scope="row">12 payments</th><td><br></td><td class="num money">৳ 1,13,000</td><td><br></td></tr></tfoot>
+</table></div>
+</sc-if>
+<sc-if value="{{negative}}" hint-placeholder-val="{{ false }}">
+<div class="table-scroll"><table class="tbl" style="width: 100%; min-width: 600px">
+<thead><tr><th scope="col" style="width: 18%">Receipt</th><th scope="col" style="width: 44%">Student</th><th scope="col" style="width: 16%; text-align: right">Amount</th><th scope="col" style="width: 22%">Received</th></tr></thead>
+<tbody><tr><td><a class="mono" href="Receipt.dc.html" title="Open the printable receipt">0010000028</a></td><td class="stu-cell"><a href="StudentDetail.dc.html">Tanvir Hossain</a> <span class="mono muted" style="font-size: 12.5px">0012600027</span></td><td class="num money" style="font-weight: 600">৳ 1,500</td><td>10 Dec 2026, 11:30 am</td></tr></tbody>
+</table></div>
+</sc-if>
+<sc-if value="{{quiet}}" hint-placeholder-val="{{ false }}">
+<div class="empty" style="padding: 28px 20px 32px"><span class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle></svg></span><strong>No payments on this day.</strong><span>A quiet day: nothing to count.</span></div>
+</sc-if>
+</section>
+
+<section class="panel panel-flush" aria-labelledby="r-h">
+<div class="panel-head"><div class="panel-title"><span class="title-icon" style="background: var(--danger-soft); color: var(--danger)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-15-6.7L3 13"></path></svg></span><div><h2 id="r-h">Reversals</h2><p class="hint" style="margin-top: 2px">Reversals made on this day of payments taken at this branch, whatever day they were paid.</p></div></div></div>
+<sc-if value="{{busy}}" hint-placeholder-val="{{ true }}">
+<div class="table-scroll"><table class="tbl" style="width: 100%; min-width: 900px">
+<thead><tr><th scope="col" style="width: 12%">Receipt</th><th scope="col" style="width: 17%">Student</th><th scope="col" style="width: 11%; text-align: right">Amount</th><th scope="col" style="width: 22%">Reason</th><th scope="col" style="width: 14%">Reversed</th><th scope="col" style="width: 14%">Originally paid</th><th scope="col" style="width: 10%">Reversed at</th></tr></thead>
+<tbody>
+<tr><td class="mono" style="font-weight: 600">0010000030</td><td class="stu-cell"><a href="StudentDetail.dc.html">Rafiq Islam</a><span class="cell-sub mono">0052600009</span></td><td class="num"><span class="money money-neg">−৳ 2,000</span></td><td>Entered against the wrong student</td><td>11 Dec 2026, 09:20 am</td><td class="muted">10 Dec 2026, 05:40 pm</td><td>Farmgate</td></tr>
+<tr><td class="mono" style="font-weight: 600">0010000036</td><td class="stu-cell"><a href="StudentDetail.dc.html">Sadia Afrin</a><span class="cell-sub mono">0062600002</span></td><td class="num"><span class="money money-neg">−৳ 3,500</span></td><td>Cheque bounced; cash not received</td><td>11 Dec 2026, 01:30 pm</td><td class="muted">10 Dec 2026, 06:15 pm</td><td>Farmgate</td></tr>
+</tbody>
+</table></div>
+</sc-if>
+<sc-if value="{{negative}}" hint-placeholder-val="{{ false }}">
+<div class="table-scroll"><table class="tbl" style="width: 100%; min-width: 900px">
+<thead><tr><th scope="col" style="width: 12%">Receipt</th><th scope="col" style="width: 17%">Student</th><th scope="col" style="width: 11%; text-align: right">Amount</th><th scope="col" style="width: 22%">Reason</th><th scope="col" style="width: 14%">Reversed</th><th scope="col" style="width: 14%">Originally paid</th><th scope="col" style="width: 10%">Reversed at</th></tr></thead>
+<tbody><tr><td class="mono" style="font-weight: 600">0010000021</td><td class="stu-cell"><a href="StudentDetail.dc.html">Rakib Mahmud</a><span class="cell-sub mono">0012600022</span></td><td class="num"><span class="money money-neg">−৳ 3,500</span></td><td>bKash transfer failed after the receipt was issued</td><td>10 Dec 2026, 02:15 pm</td><td class="muted">09 Dec 2026, 05:20 pm</td><td>Farmgate</td></tr></tbody>
+</table></div>
+</sc-if>
+<sc-if value="{{quiet}}" hint-placeholder-val="{{ false }}">
+<div class="empty" style="padding: 24px 20px 28px"><strong>No reversals on this day.</strong></div>
+</sc-if>
+</section>
+</sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"view":{"editor":"enum","options":["busy","quiet","negative","loading","no-branch"],"default":"busy"},"$preview":{"width":1366,"height":1640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const dark = s.dark ?? this.props.dark ?? false;
+    const v = this.props.view ?? 'busy';
+    const data = {
+      busy: { date: '2026-12-11', heading: 'Farmgate (001) · Friday, 11 December 2026', count: '12', gross: '৳ 1,13,000', revLabel: 'Reversed (2)', reversed: '৳ 5,500', net: '৳ 1,07,500' },
+      quiet: { date: '2026-12-04', heading: 'Farmgate (001) · Friday, 4 December 2026', count: '0', gross: '৳ 0', revLabel: 'Reversed (0)', reversed: '৳ 0', net: '৳ 0' },
+      negative: { date: '2026-12-10', heading: 'Farmgate (001) · Thursday, 10 December 2026', count: '1', gross: '৳ 1,500', revLabel: 'Reversed (1)', reversed: '৳ 3,500', net: '−৳ 2,000' }
+    };
+    const d = data[v] || data.busy;
+    const gate = v === 'no-branch';
+    return {
+      dark,
+      themeClass: dark ? 'theme-dark' : 'theme-light',
+      toggleTheme: () => this.setState({ dark: !dark }),
+      branchState: gate ? 'none' : 'chosen',
+      gate, notGate: !gate,
+      loading: v === 'loading',
+      showReport: !gate && v !== 'loading',
+      busy: v === 'busy', quiet: v === 'quiet', negative: v === 'negative',
+      isToday: d.date === '2026-12-11',
+      dateVal: d.date,
+      heading: d.heading, count: d.count, gross: d.gross, revLabel: d.revLabel, reversed: d.reversed, net: d.net,
+      revClass: v === 'quiet' ? '' : 'money-neg',
+      zeroClass: v === 'quiet' ? 'card-zero' : '',
+      netClass: v === 'negative' ? 'is-neg' : ''
+    };
+  }
+}
+</script>
+</body>
+</html>

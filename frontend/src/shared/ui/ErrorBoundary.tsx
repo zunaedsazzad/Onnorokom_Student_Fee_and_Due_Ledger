@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { T } from '@/shared/i18n/T'
 
 interface Props {
   children: ReactNode
@@ -30,12 +31,26 @@ export class ErrorBoundary extends Component<Props, State> {
   render(): ReactNode {
     if (!this.state.error) return this.props.children
     return (
-      <div role="alert" className="panel panel-error">
-        <h2>This screen hit an unexpected problem.</h2>
-        <p>{this.state.error.message}</p>
-        <button type="button" onClick={() => this.setState({ error: null })}>
-          Try again
-        </button>
+      <div
+        role="alert"
+        className="panel callout-error"
+        style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+      >
+        <h2 style={{ color: 'var(--danger-ink)' }}>
+          <T>This screen hit an unexpected problem.</T>
+        </h2>
+        <p className="mono" style={{ fontSize: 13, color: 'var(--danger-ink)' }}>
+          {this.state.error.message}
+        </p>
+        <div>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => this.setState({ error: null })}
+          >
+            <T>Try again</T>
+          </button>
+        </div>
       </div>
     )
   }

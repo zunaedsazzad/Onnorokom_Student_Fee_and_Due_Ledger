@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/a3dbb6738502132a0bf12739a38e98e9">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+.inline-form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.inline-form .btn{margin-top:28px}
+.course-line{display:grid;grid-template-columns:28px minmax(0,1fr) 150px auto;gap:10px;align-items:start}
+.course-n{height:44px;display:grid;place-items:center;font:600 13px/1 var(--mono);color:var(--muted)}
+.course-line .btn-link{margin-top:12px}
+.col-heads{display:grid;grid-template-columns:28px minmax(0,1fr) 150px auto;gap:10px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.row-actions{display:inline-flex;gap:14px;justify-content:flex-end}
+.timeline{list-style:none;margin:0;padding:0 0 0 4px;display:flex;flex-direction:column;gap:0}
+.timeline li{position:relative;padding:0 0 12px 22px;font-size:14px}
+.timeline li:last-child{padding-bottom:0}
+.timeline li::before{content:"";position:absolute;left:4px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--orange-bright);box-shadow:0 0 0 3px var(--orange-soft)}
+.timeline li::after{content:"";position:absolute;left:8px;top:18px;bottom:0;width:1px;background:var(--border-strong)}
+.timeline li:last-child::after{display:none}
+.timeline li.origin::before{background:var(--surface);border:2px solid var(--border-strong);box-shadow:none}
+.history{margin:0 20px 18px;padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);display:flex;flex-direction:column;gap:10px}
+.prog-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.fee-edit{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+@media (max-width:1024px){.prog-cards{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.course-line,.col-heads{grid-template-columns:22px minmax(0,1fr) 100px auto}.inline-form .btn{margin-top:0;width:100%}}
+</style>
+</helmet>
+<div class="ledger {{themeClass}} app">
+<div class="sb-slot"><dc-import name="Sidebar" active="setup" dark="{{dark}}" branch-state="chosen" on-toggle-theme="{{toggleTheme}}" hint-size="256px,900px"></dc-import></div>
+<main class="main">
+<div class="main-inner">
+<header class="page-head"><div class="page-head-text"><h1>Setup</h1><p class="muted">Branches, programs and course fees. Used rarely, by a manager.</p></div></header>
+
+<div class="grid-2-even">
+<section class="panel panel-flush" aria-labelledby="br-h">
+<div class="panel-head"><div class="panel-title"><span class="title-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg></span><h2 id="br-h">Branches</h2></div></div>
+<div class="panel-body">
+<form class="inline-form" novalidate="">
+<div class="field" style="flex: 1 1 160px"><label class="label" for="bn">Branch name</label><input id="bn" class="input" maxlength="100" placeholder="Mirpur" value="{{branchName}}" aria-invalid="{{bnInvalid}}"><sc-if value="{{errs}}" hint-placeholder-val="{{ false }}"><p class="error" role="alert"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>Name is required.</p></sc-if></div>
+<div class="field" style="flex: 0 1 150px"><label class="label" for="bc">Code</label><input id="bc" class="input input-code" inputmode="numeric" maxlength="3" placeholder="001" value="{{branchCode}}" aria-invalid="{{bnInvalid}}"><sc-if value="{{noErrs}}" hint-placeholder-val="{{ true }}"><span class="hint">3 digits, starts every receipt number</span></sc-if><sc-if value="{{errs}}" hint-placeholder-val="{{ false }}"><p class="error" role="alert"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>Code must be 3 digits from 001 to 999, e.g. 001.</p></sc-if></div>
+<button type="submit" class="btn btn-primary">Add branch</button>
+</form>
+</div>
+<sc-if value="{{filled}}" hint-placeholder-val="{{ true }}">
+<table class="tbl" style="width: 100%">
+<caption>8 branches</caption>
+<thead><tr><th scope="col" style="width: 18%">Code</th><th scope="col" style="width: 42%">Name</th><th scope="col" style="width: 40%">Added</th></tr></thead>
+<tbody>
+<tr><td class="mono" style="font-weight: 600">001</td><td>Farmgate</td><td class="muted">27 Nov 2026, 10:00 am</td></tr>
+<tr><td class="mono" style="font-weight: 600">002</td><td>Mirpur</td><td class="muted">27 Nov 2026, 10:02 am</td></tr>
+<tr><td class="mono" style="font-weight: 600">003</td><td>Dhanmondi</td><td class="muted">27 Nov 2026, 10:03 am</td></tr>
+<tr><td class="mono" style="font-weight: 600">004</td><td>Uttara</td><td class="muted">27 Nov 2026, 10:05 am</td></tr>
+<tr><td class="mono" style="font-weight: 600">005</td><td>Chattogram GEC</td><td class="muted">27 Nov 2026, 10:06 am</td></tr>
+<tr><td class="mono" style="font-weight: 600">006</td><td>Rajshahi</td><td class="muted">27 Nov 2026, 10:08 am</td></tr>
+<tr><td class="mono" style="font-weight: 600">007</td><td>Sylhet</td><td class="muted">27 Nov 2026, 10:09 am</td></tr>
+<tr><td class="mono" style="font-weight: 600">008</td><td>Khulna</td><td class="muted">27 Nov 2026, 10:11 am</td></tr>
+</tbody>
+</table>
+</sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="empty"><span class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg></span><strong>No branches yet. Add the first one above.</strong></div></sc-if>
+</section>
+
+<section class="panel" aria-labelledby="pr-h" style="display: flex; flex-direction: column; gap: 18px">
+<div class="panel-title"><span class="title-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg></span><h2 id="pr-h">Programs and course fees</h2></div>
+<div class="callout callout-warn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg><p>A fee change applies to new admissions only. Students already admitted keep the fee they were admitted with.</p></div>
+<form novalidate="" style="display: flex; flex-direction: column; gap: 16px">
+<h3 style="font-size: 15px">Add a program</h3>
+<div class="field"><label class="label" for="pn">Program name</label><input id="pn" class="input" maxlength="150" placeholder="HSC 2027 Academic Batch" value="{{programName}}"></div>
+<fieldset class="fieldset">
+<legend>Courses</legend>
+<div class="col-heads" aria-hidden="true"><span></span><span>Name</span><span style="text-align: right">Fee (৳)</span><span style="width: 56px"></span></div>
+<div class="course-line"><span class="course-n">1</span><div class="field"><label class="sr-only" for="c1n">Course 1 name</label><input id="c1n" class="input" placeholder="Physics" value="{{c1n}}"></div><div class="field"><label class="sr-only" for="c1f">Course 1 fee (৳)</label><input id="c1f" class="input input-money" inputmode="numeric" placeholder="5000" value="{{c1f}}"></div><button type="button" class="btn btn-link danger-link">Remove</button></div>
+<div class="course-line"><span class="course-n">2</span><div class="field"><label class="sr-only" for="c2n">Course 2 name</label><input id="c2n" class="input" placeholder="Physics" value="{{c2n}}" aria-invalid="{{c2Invalid}}"><sc-if value="{{errs}}" hint-placeholder-val="{{ false }}"><p class="error" role="alert">Course "Physics" is already in this program.</p></sc-if></div><div class="field"><label class="sr-only" for="c2f">Course 2 fee (৳)</label><input id="c2f" class="input input-money" inputmode="numeric" placeholder="5000" value="{{c2f}}" aria-invalid="{{c2Invalid}}"><sc-if value="{{errs}}" hint-placeholder-val="{{ false }}"><p class="error" role="alert">Fee must be a whole number of taka.</p></sc-if></div><button type="button" class="btn btn-link danger-link">Remove</button></div>
+<div class="course-line"><span class="course-n">3</span><div class="field"><label class="sr-only" for="c3n">Course 3 name</label><input id="c3n" class="input" placeholder="Physics" value="{{c3n}}"></div><div class="field"><label class="sr-only" for="c3f">Course 3 fee (৳)</label><input id="c3f" class="input input-money" inputmode="numeric" placeholder="5000" value="{{c3f}}"></div><button type="button" class="btn btn-link danger-link">Remove</button></div>
+</fieldset>
+<div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--border)">
+<button type="button" class="btn btn-secondary">+ Add course</button>
+<button type="submit" class="btn btn-primary">Save program</button>
+</div>
+</form>
+</section>
+</div>
+
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><section class="panel"><div class="empty"><span class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg></span><strong>No programs yet. Add the first one above.</strong></div></section></sc-if>
+
+<sc-if value="{{filled}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: baseline; gap: 10px"><h2>Programs</h2><span class="meta">5</span></div>
+<div class="prog-cards">
+
+<section class="panel panel-flush">
+<div class="panel-head"><h3>Udvash HSC 2027 Academic</h3><span class="meta">6 courses</span></div>
+<table class="tbl tbl-compact" style="width: 100%">
+<thead><tr><th scope="col" style="width: 34%">Course</th><th scope="col" style="width: 30%; text-align: right">Current fee</th><th scope="col" style="width: 36%; text-align: right"><span class="sr-only">Actions</span></th></tr></thead>
+<tbody>
+<tr style="background: var(--orange-soft)"><td style="font-weight: 600">Physics</td><td><div class="fee-edit"><label class="sr-only" for="pf">New fee for Physics</label><input id="pf" class="input input-money is-focus" value="6500" style="width: 100px; min-height: 36px; padding: 6px 10px"></div></td><td><div class="fee-edit"><button type="button" class="btn btn-primary btn-small">Save</button><button type="button" class="btn btn-link">Cancel</button></div></td></tr>
+<tr><td>Chemistry</td><td class="num money">৳ 6,000</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Biology</td><td class="num money">৳ 5,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Higher Math</td><td class="num money">৳ 5,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>English</td><td class="num money">৳ 3,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td style="font-weight: 600">ICT</td><td class="num money">৳ 3,200</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link" aria-expanded="true">Hide history</button></span></td></tr>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td class="num money">৳ 29,700</td><td><br></td></tr></tfoot>
+</table>
+<div class="history" style="margin-top: 14px"><span class="eyebrow">ICT · fee history</span><ul class="timeline"><li><b class="money">৳ 3,000 → ৳ 3,200</b> <span class="muted">on 03 Dec 2026, 08:30 am</span></li><li class="origin"><span class="muted">Created at ৳ 3,000</span></li></ul></div>
+</section>
+
+<section class="panel panel-flush">
+<div class="panel-head"><h3>Udvash SSC 2027 Academic</h3><span class="meta">6 courses</span></div>
+<table class="tbl tbl-compact" style="width: 100%">
+<thead><tr><th scope="col" style="width: 34%">Course</th><th scope="col" style="width: 30%; text-align: right">Current fee</th><th scope="col" style="width: 36%; text-align: right"><span class="sr-only">Actions</span></th></tr></thead>
+<tbody>
+<tr><td>Physics</td><td class="num money">৳ 4,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Chemistry</td><td class="num money">৳ 4,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Higher Math</td><td class="num money">৳ 4,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Biology</td><td class="num money">৳ 4,000</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>General Math</td><td class="num money">৳ 3,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td style="font-weight: 600">English</td><td class="num money">৳ 3,000</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link" aria-expanded="true">Hide history</button></span></td></tr>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td class="num money">৳ 24,000</td><td><br></td></tr></tfoot>
+</table>
+<div class="history" style="margin-top: 14px"><span class="eyebrow">English · fee history</span><p class="muted" style="font-size: 14px">The fee has not been changed since the course was created.</p></div>
+</section>
+
+<section class="panel panel-flush">
+<div class="panel-head"><h3>Unmesh Medical Admission 2027</h3><span class="meta">5 courses</span></div>
+<table class="tbl tbl-compact" style="width: 100%">
+<thead><tr><th scope="col" style="width: 34%">Course</th><th scope="col" style="width: 30%; text-align: right">Current fee</th><th scope="col" style="width: 36%; text-align: right"><span class="sr-only">Actions</span></th></tr></thead>
+<tbody>
+<tr><td>Biology</td><td class="num money">৳ 9,000</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Chemistry</td><td class="num money">৳ 8,000</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Physics</td><td class="num money">৳ 8,000</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>English &amp; GK</td><td class="num money">৳ 4,000</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Model Test</td><td class="num money">৳ 3,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td class="num money">৳ 32,500</td><td><br></td></tr></tfoot>
+</table>
+</section>
+
+<section class="panel panel-flush">
+<div class="panel-head"><h3>Udvash Engineering Admission 2027</h3><span class="meta">4 courses</span></div>
+<table class="tbl tbl-compact" style="width: 100%">
+<thead><tr><th scope="col" style="width: 34%">Course</th><th scope="col" style="width: 30%; text-align: right">Current fee</th><th scope="col" style="width: 36%; text-align: right"><span class="sr-only">Actions</span></th></tr></thead>
+<tbody>
+<tr><td>Physics</td><td class="num money">৳ 9,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Chemistry</td><td class="num money">৳ 8,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Higher Math</td><td class="num money">৳ 9,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Model Test</td><td class="num money">৳ 4,000</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td class="num money">৳ 31,500</td><td><br></td></tr></tfoot>
+</table>
+</section>
+
+<section class="panel panel-flush">
+<div class="panel-head"><h3>Udvash Varsity Ka Unit 2027</h3><span class="meta">6 courses</span></div>
+<table class="tbl tbl-compact" style="width: 100%">
+<thead><tr><th scope="col" style="width: 34%">Course</th><th scope="col" style="width: 30%; text-align: right">Current fee</th><th scope="col" style="width: 36%; text-align: right"><span class="sr-only">Actions</span></th></tr></thead>
+<tbody>
+<tr><td>Physics</td><td class="num money">৳ 6,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Chemistry</td><td class="num money">৳ 6,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Biology</td><td class="num money">৳ 6,000</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Higher Math</td><td class="num money">৳ 6,000</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>English</td><td class="num money">৳ 4,000</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+<tr><td>Model Test</td><td class="num money">৳ 2,500</td><td class="num"><span class="row-actions"><button type="button" class="btn btn-link">Change fee</button><button type="button" class="btn btn-link">History</button></span></td></tr>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td class="num money">৳ 31,500</td><td><br></td></tr></tfoot>
+</table>
+</section>
+
+</div>
+</sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"view":{"editor":"enum","options":["filled","errors","empty"],"default":"filled"},"$preview":{"width":1366,"height":2280}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const dark = s.dark ?? this.props.dark ?? false;
+    const v = this.props.view ?? 'filled';
+    const errs = v === 'errors';
+    return {
+      dark,
+      themeClass: dark ? 'theme-dark' : 'theme-light',
+      toggleTheme: () => this.setState({ dark: !dark }),
+      filled: v !== 'empty',
+      empty: v === 'empty',
+      errs, noErrs: !errs,
+      bnInvalid: errs ? 'true' : 'false',
+      c2Invalid: errs ? 'true' : 'false',
+      branchName: errs ? '' : '',
+      branchCode: errs ? '1' : '',
+      programName: errs ? 'Udvash HSC 2028 Academic' : '',
+      c1n: errs ? 'Physics' : '', c1f: errs ? '6000' : '',
+      c2n: errs ? 'Physics' : '', c2f: errs ? '45.5' : '',
+      c3n: errs ? 'Chemistry' : '', c3f: errs ? '6000' : ''
+    };
+  }
+}
+</script>
+</body>
+</html>

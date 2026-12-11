@@ -123,7 +123,8 @@ describe('Daily collection report', () => {
     expect(summary).toHaveTextContent('Net cash৳ 6,000')
 
     const payments = screen.getByRole('region', { name: 'Payments' })
-    expect(within(payments).getAllByRole('row')).toHaveLength(3)
+    // Header, two payments and the totals row.
+    expect(within(payments).getAllByRole('row')).toHaveLength(4)
     expect(within(payments).getByRole('link', { name: '0010000041' })).toHaveAttribute(
       'href',
       '/receipts/pay-41',

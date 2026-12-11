@@ -720,6 +720,61 @@ alternatives considered), and **Evidence** (the code or test that proves it).
   today's due, since the student list is always current.
 - **Evidence:** `DueReport.test.tsx` (6 tests).
 
+### D-58 Visual design: one plain stylesheet from the design handoff
+- **Source:** `designs/fee-due-ledger-design/` (artboards plus `ledger.css`). `src/index.css` is
+  that stylesheet verbatim, plus an "app glue" section for the states the static mock-ups do not
+  show (native `<dialog>` and its backdrop, skeletons, print rules). No CSS framework and no CSS
+  modules: one file, design tokens as CSS variables.
+- **Light and dark:** the tokens hang off `.ledger.theme-light` / `.theme-dark` on `<html>`, so
+  toasts and the modal dialog get them too. The first visit follows the operating system; the
+  sidebar toggle is stored in `localStorage` (`feeledger.theme`). Paper does not follow the screen
+  theme: the printed collection report is black on white, and the receipt is always white paper.
+- **Behaviour is unchanged:** same API calls, validation, labels and messages. The design added
+  only display text: receipt amount in words (lakh/crore grouping, `takaInWords`), card captions,
+  "% collected" meters and table total rows. Five tests were updated for that text and nothing else.
+- **Layout:** a top navbar carries the panel name ("Udvash Office Panel"), the Dhaka-time note and
+  the theme toggle. The branch box sits top right, just under the navbar, where every screen's
+  "Select your branch first" prompt points; the left sidebar holds only the page links. On phones
+  the sidebar becomes a strip under the navbar. None of these print.
+- **Native controls stay native:** `<select>`, date inputs, checkboxes and `<dialog>` are styled,
+  not replaced, so keyboard use and screen readers behave as before.
+- **Phone layout renders one view:** under 640 px the student list shows cards instead of the
+  table (`useMediaQuery`), never both, so screen readers do not hear every student twice.
+- **Printing:** the receipt prints on A5 portrait (`@page receipt`) as an Onnorokom Edtech money
+  receipt in the panel's green and orange. Its colours are fixed (not theme tokens) and printed
+  exactly (`print-color-adjust: exact`); on a black-and-white printer they fall to readable greys. The daily collection report
+  prints as a separate A4 landscape layout with signature lines. That layout is mounted only
+  between `beforeprint` and `afterprint`, so its text is not duplicated on screen.
+- **Fonts:** Inter, Hind Siliguri (Bangla) and JetBrains Mono come from Google Fonts. The nginx CSP
+  now allows `fonts.googleapis.com` for styles and `fonts.gstatic.com` for fonts; nothing else was
+  opened. If the desk must work without internet, self-host the three fonts and drop both entries;
+  the system fonts in the stack are the fallback meanwhile.
+- **Square corners:** at the user's request every box, button, input, badge and card is square
+  (the radius tokens are 0). Only the loading spinner stays round, because it spins.
+
+### D-59 English and বাংলা interface, without an i18n library
+- **What:** a switch in the navbar (EN / বাংলা) changes every label, message, validation error,
+  toast and the printed receipt and report. The choice is kept per browser (`feeledger.lang`) and
+  sets `<html lang>`. English is the default, so existing tests run unchanged.
+- **How:** `shared/i18n`. The English text is the key: `t('Due')`, `t('{n} students', { n })`, or
+  `<T>Active</T>` inside column renderers. Shared components (Field, FieldError, PageHeader,
+  PanelTitle, EmptyState, DataTable, Button, Dialog, toasts, errors) translate string props
+  themselves, so screens pass plain English. A missing entry shows English, never a broken key.
+- **Why no library:** two languages, no plural rules worth the name in Bangla, and no lazy
+  loading needed; about 300 strings in one typed object. Adding react-i18next would have meant a
+  new dependency and keys that hide the text being translated.
+- **Validation and server messages** stay English in the code and on the wire (the API contract and
+  logs do not change). The error line translates known messages; ones with numbers or names in
+  them (“Amount 8000 is more than the current due of 7300.”) go through a short list of patterns.
+  A server message nobody listed is shown in English.
+- **Not translated:** data (names, programs, branch names), amounts, receipt numbers and dates keep
+  Latin digits and English month names in both languages, so a cashier reads the same figures as
+  the receipt series and the CSV. The receipt writes the amount in Bangla words in Bangla mode
+  ("এক লক্ষ পঁচিশ হাজার টাকা মাত্র"), with tests.
+- **Guard:** `bn.test.tsx` scans the source and fails when a string shown in the UI has no Bangla
+  entry, or when a translation drops a `{placeholder}`.
+- **Bangla typography:** letter-spacing is switched off in Bangla mode; it splits conjuncts.
+
 ## 10. Testing
 
 ### D-20 Integration tests on real PostgreSQL and Redis

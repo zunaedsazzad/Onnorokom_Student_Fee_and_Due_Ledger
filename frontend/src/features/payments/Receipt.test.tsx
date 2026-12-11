@@ -45,7 +45,9 @@ describe('Printable receipt', () => {
     expect(article).toHaveTextContent('Registration no.0012600001')
     expect(article).toHaveTextContent('ProgramHSC 2027')
     expect(article).toHaveTextContent('BranchUttara (002)')
-    expect(article).toHaveTextContent('Amount received৳ 1,25,000')
+    expect(article).toHaveTextContent(
+      'Amount receivedTaka one lakh twenty-five thousand only৳ 1,25,000',
+    )
     expect(article).toHaveTextContent('Due after this payment৳ 7,300')
     expect(screen.getByRole('link', { name: '← Back to Rahim Uddin' })).toHaveAttribute(
       'href',

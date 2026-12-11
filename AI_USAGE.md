@@ -52,6 +52,8 @@
 | P11 load test | Two-instance stack behind nginx, k6 with five simultaneous scenarios, SQL integrity checks, 100k-student search timing, one-command runner | The first k6 runs failed on my harness, not the app: `__ITER` does not exist in k6's setup, the k6 container could not write the results folder, and my readiness probe hit nginx before either API listened, so nginx marked both instances down and 17 payments got 502 | Read the k6, nginx and API logs (the API logged no error; the integrity checks were clean even then); fixed the script, ran k6 as the host user, probed each instance directly before load, and let nginx retry a connect failure on the other instance |
 | P11 load test | — | My first mobile-search pattern for the 100k check matched no synthetic student, so its timing proved little | Noticed in the plan output (`rows=0`); switched to a pattern that matches thousands and reran |
 | Richer demo seed | Two weeks of Udvash/Unmesh history through the real handlers at past clock times | My first version counted planned students, not admitted ones (the test caught it). A seed run at 3 AM left today empty because events only fell between 09:00 and 18:00. And I mixed Bangla first names with English surnames | Counted real admissions; squeezed today's hours into the time already passed; kept each name in one script. Checked with `checks.sql` and the screens on a throwaway stack |
+| UI from the design handoff | Every screen restyled to the artboards: one stylesheet, light/dark theme, icons, receipt in words, print layouts, phone card list | Five tests failed on text the design adds (amount in words, total rows, "% collected"), and on phones the sidebar stretched to half the screen on short pages | Checked each failure was new design text and updated only those assertions; found the layout bug by measuring the page on a throwaway stack and fixed the flex wrap |
+| UI follow-ups and language switch | Top navbar, branch box top right, coloured Onnorokom receipt, English/বাংলা switch with ~300 translated strings, Bangla amount in words | A missed `button` link style made "Open student details" green on orange; the edit helper I used added duplicate imports in two files | The user spotted the button in a screenshot; typecheck caught the imports; a coverage test now fails if any UI string lacks a Bangla entry. Checked every flow in both languages on a throwaway stack |
 
 ## Prompt log
 
@@ -104,3 +106,13 @@
 16. **11 Dec:** "add some dummy data for udvash unmesh coaching in the database for everyfield as
     seed data so that i can start the testing of ui and features". The demo seed became two weeks
     of history across 8 branches and 5 programs, with every case the screens show.
+17. **11 Dec:** "now implement the ui as like the pages inside design folder." Every screen now
+    follows the design handoff in `designs/`: one plain stylesheet, light and dark themes, a
+    grouped sidebar, the A5 receipt with the amount in words, and an A4 print layout for the daily
+    collection report. Behaviour, API calls and validation are unchanged.
+18. **11–12 Dec:** UI follow-ups: "add a navbar ... a name like Udvash office panel", "replace
+    the branch selection section ... to right top side", a fix for the "open student details"
+    button colour, "design the invoice/reciept more beautiful ... from Onnorokom Edtech", and "add
+    the language option Bangla and english in the navbar". Result: the navbar with panel name,
+    theme and language switches; the branch box top right; the green-and-orange Onnorokom Edtech
+    receipt; and a full Bangla interface (D-59).

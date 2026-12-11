@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Branch due report</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/a3dbb6738502132a0bf12739a38e98e9">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+.report-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 22px;border-radius:14px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+.report-head.is-hist{background:var(--orange-soft);border:2px dashed var(--orange-line)}
+.report-head h2{font-size:20px}
+.prog-name{font-weight:600;color:var(--text)}
+.view-link{display:inline-flex;align-items:center;gap:4px;font-weight:600;white-space:nowrap}
+</style>
+</helmet>
+<div class="ledger {{themeClass}} app">
+<div class="sb-slot"><dc-import name="Sidebar" active="due" dark="{{dark}}" branch-state="{{branchState}}" on-toggle-theme="{{toggleTheme}}" hint-size="256px,900px"></dc-import></div>
+<main class="main">
+<div class="main-inner">
+<header class="page-head">
+<div class="page-head-text"><h1>Branch due report</h1><p class="muted">What students admitted here still owe, by program.</p></div>
+<sc-if value="{{notGate}}" hint-placeholder-val="{{ true }}">
+<div class="toolbar">
+<div class="field"><label class="label" for="asof">As of the end of (Dhaka)</label><input id="asof" class="input" type="date" max="2026-12-11" value="{{asOfVal}}" style="width: 200px"></div>
+<sc-if value="{{asOf}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn btn-secondary">Show current</button></sc-if>
+</div>
+</sc-if>
+</header>
+
+<sc-if value="{{gate}}" hint-placeholder-val="{{ false }}">
+<div class="gate" role="note"><span class="gate-arrow"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></span><div><strong>Select your branch first.</strong><p class="muted" style="margin-top: 4px">Use the Branch box at the top of the menu. The report covers students admitted at that branch.</p></div></div>
+</sc-if>
+
+<sc-if value="{{loading}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 24px" aria-busy="true">
+<p class="muted" style="display: flex; align-items: center; gap: 10px; font-weight: 600"><span class="spinner" style="color: var(--orange-bright)"></span>Loading due report…</p>
+<div class="cards"><div class="card"><span class="sk" style="width: 50%"></span><span class="sk" style="height: 26px; width: 40%; margin-top: 8px"></span></div><div class="card"><span class="sk" style="width: 60%"></span><span class="sk" style="height: 26px; width: 80%; margin-top: 8px"></span></div><div class="card"><span class="sk" style="width: 55%"></span><span class="sk" style="height: 26px; width: 70%; margin-top: 8px"></span></div><div class="card"><span class="sk" style="width: 45%"></span><span class="sk" style="height: 26px; width: 75%; margin-top: 8px"></span></div></div>
+<div class="panel" style="display: flex; flex-direction: column; gap: 20px"><span class="sk" style="width: 140px; height: 16px"></span><span class="sk"></span><span class="sk" style="width: 92%"></span><span class="sk" style="width: 96%"></span></div>
+</div>
+</sc-if>
+
+<sc-if value="{{showReport}}" hint-placeholder-val="{{ true }}">
+<div class="report-head {{histClass}}">
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span class="eyebrow">Branch due report</span><h2>{{heading}}</h2></div>
+<sc-if value="{{live}}" hint-placeholder-val="{{ true }}"><span class="badge badge-live"><span class="dot"></span>Live</span></sc-if>
+<sc-if value="{{asOf}}" hint-placeholder-val="{{ false }}"><span class="badge badge-hist" style="font-size: 13.5px; padding: 3px 12px 3px 9px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>Historical</span></sc-if>
+</div>
+
+<dl class="cards">
+<div class="card"><dt>Students</dt><dd>{{t.students}}</dd><span class="card-sub">admitted here</span></div>
+<div class="card"><dt>Payable</dt><dd>{{t.payable}}</dd><span class="card-sub">after discounts</span></div>
+<div class="card"><dt>Paid</dt><dd class="money-paid">{{t.paid}}</dd><span class="card-sub">at any branch</span></div>
+<div class="card {{dueClass}}"><dt><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4M12 17h.01"></path></svg>{{t.dueLabel}}</dt><dd>{{t.due}}</dd><span class="card-sub">still to collect</span></div>
+</dl>
+
+<sc-if value="{{hasRows}}" hint-placeholder-val="{{ true }}">
+<div class="panel" style="display: flex; flex-direction: column; gap: 10px; padding: 16px 22px">
+<div class="meter-legend"><span style="color: var(--text); font-weight: 700">{{t.pct}} collected</span><span><span class="money-paid">{{t.paid}} paid</span> · <span class="money-due" style="font-weight: 600">{{t.due}} due</span></span></div>
+<div class="meter" role="img" aria-label="{{t.pctAria}}"><span style="width: {{t.pct}}"></span></div>
+</div>
+</sc-if>
+
+<section class="panel panel-flush" aria-labelledby="bp-h">
+<div class="panel-head"><div class="panel-title"><span class="title-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg></span><div><h2 id="bp-h">By program</h2><p class="hint" style="margin-top: 2px">{{hint}}</p></div></div></div>
+<sc-if value="{{hasRows}}" hint-placeholder-val="{{ true }}">
+<div class="table-scroll"><table class="tbl" style="width: 100%; min-width: 820px">
+<thead><tr><th scope="col" style="width: 29%">Program</th><th scope="col" style="width: 9%; text-align: right">Students</th><th scope="col" style="width: 13%; text-align: right">Payable</th><th scope="col" style="width: 13%; text-align: right">Paid</th><th scope="col" style="width: 13%; text-align: right">Due</th><th scope="col" style="width: 11%; text-align: right">Students with due</th><th scope="col" style="width: 12%; text-align: right"><span class="sr-only">Open</span></th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<tr class="row-link {{r.hover}}" tabindex="0">
+<td><div style="display: flex; flex-direction: column; gap: 6px"><span class="prog-name">{{r.name}}</span><span style="display: flex; align-items: center; gap: 8px"><span class="mini-meter" style="width: 120px" role="img" aria-label="{{r.pctAria}}"><span style="width: {{r.pct}}"></span></span><span class="cell-sub" style="display: inline">{{r.pct}} collected</span></span></div></td>
+<td class="num">{{r.students}}</td>
+<td class="num money">{{r.payable}}</td>
+<td class="num money money-paid">{{r.paid}}</td>
+<td class="num money money-due">{{r.due}}</td>
+<td class="num"><span class="badge badge-hist" style="font-variant-numeric: tabular-nums">{{r.withDue}}</span></td>
+<td class="num"><a class="view-link" href="Students.dc.html">View students<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a></td>
+</tr>
+</sc-for>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td class="num">{{t.students}}</td><td class="num money">{{t.payable}}</td><td class="num money">{{t.paid}}</td><td class="num money" style="color: var(--due)">{{t.due}}</td><td class="num">{{t.withDue}}</td><td><br></td></tr></tfoot>
+</table></div>
+</sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+<div class="empty"><span class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M19 8v6M22 11h-6"></path></svg></span><strong>No students admitted at this branch yet.</strong><a class="btn btn-secondary" href="Admission.dc.html"><span class="bn">ভর্তি</span> →</a></div>
+</sc-if>
+</section>
+</sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"view":{"editor":"enum","options":["live","as-of","empty","loading","no-branch"],"default":"live"},"$preview":{"width":1366,"height":1100}}'>
+class Component extends DCLogic {
+  taka(n) {
+    const s = String(Math.abs(Math.round(n)));
+    let last3 = s.slice(-3);
+    let rest = s.slice(0, -3);
+    if (rest) last3 = ',' + last3;
+    rest = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+    return (n < 0 ? '−' : '') + '৳ ' + rest + last3;
+  }
+  renderVals() {
+    const s = this.state || {};
+    const dark = s.dark ?? this.props.dark ?? false;
+    const v = this.props.view ?? 'live';
+    const asOf = v === 'as-of';
+    const live = [
+      ['Udvash Engineering Admission 2027', 3, 66000, 45000, 2],
+      ['Udvash HSC 2027 Academic', 7, 138474, 88150, 4],
+      ['Udvash SSC 2027 Academic', 6, 92000, 71500, 2],
+      ['Udvash Varsity Ka Unit 2027', 4, 76000, 48000, 2],
+      ['Unmesh Medical Admission 2027', 4, 92520, 51000, 3]
+    ];
+    const hist = [
+      ['Udvash Engineering Admission 2027', 3, 66000, 27000, 3],
+      ['Udvash HSC 2027 Academic', 5, 103224, 52400, 4],
+      ['Udvash SSC 2027 Academic', 5, 76000, 48000, 3],
+      ['Udvash Varsity Ka Unit 2027', 3, 57000, 31000, 2],
+      ['Unmesh Medical Admission 2027', 3, 69020, 40000, 2]
+    ];
+    const src = v === 'empty' ? [] : asOf ? hist : live;
+    const rows = src.map(([name, students, payable, paid, withDue], i) => {
+      const pct = Math.round((paid / payable) * 100) + '%';
+      return { name, students, payable: this.taka(payable), paid: this.taka(paid), due: this.taka(payable - paid), withDue, pct, pctAria: pct + ' collected', hover: i === 1 ? 'is-hover' : '' };
+    });
+    const sum = (k) => src.reduce((a, r) => a + r[k], 0);
+    const st = sum(1), pay = sum(2), pd = sum(3), wd = sum(4);
+    const pctN = pay ? Math.round((pd / pay) * 100) : 0;
+    const gate = v === 'no-branch';
+    return {
+      dark,
+      themeClass: dark ? 'theme-dark' : 'theme-light',
+      toggleTheme: () => this.setState({ dark: !dark }),
+      branchState: gate ? 'none' : 'chosen',
+      gate, notGate: !gate,
+      loading: v === 'loading',
+      showReport: !gate && v !== 'loading',
+      asOf, live: !asOf,
+      asOfVal: asOf ? '2026-12-05' : '',
+      histClass: asOf ? 'is-hist' : '',
+      heading: asOf ? 'Farmgate (001) · as of the end of 2026-12-05 · students admitted here, payments taken at any branch' : 'Farmgate (001) · now · students admitted here, payments taken at any branch',
+      hint: 'Click a program to see its students who still owe money.' + (asOf ? ' (the list shows their due today)' : ''),
+      rows,
+      hasRows: rows.length > 0,
+      empty: rows.length === 0,
+      dueClass: pay - pd > 0 ? 'card-due' : '',
+      t: { students: String(st), payable: this.taka(pay), paid: this.taka(pd), due: this.taka(pay - pd), dueLabel: 'Due (' + wd + ' students)', withDue: wd, pct: pctN + '%', pctAria: pctN + '% of payable collected' }
+    };
+  }
+}
+</script>
+</body>
+</html>

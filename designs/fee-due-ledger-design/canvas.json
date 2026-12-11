@@ -1,0 +1,261 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Admission.dc.html": {
+      "expand": "fill",
+      "h": 1180,
+      "is_interactive": true,
+      "title": "ভর্তি (Admission)",
+      "w": 1366,
+      "x": 2892,
+      "y": 5320
+    },
+    "AdmissionDark.dc.html": {
+      "expand": "fill",
+      "h": 1180,
+      "is_interactive": true,
+      "title": "ভর্তি · dark",
+      "w": 1366,
+      "x": 2892,
+      "y": 8020
+    },
+    "Collections.dc.html": {
+      "expand": "fill",
+      "h": 1640,
+      "is_interactive": true,
+      "title": "দৈনিক collection",
+      "w": 1366,
+      "x": 4338,
+      "y": 5320
+    },
+    "CollectionsDark.dc.html": {
+      "expand": "fill",
+      "h": 1640,
+      "is_interactive": true,
+      "title": "দৈনিক collection · dark",
+      "w": 1366,
+      "x": 4338,
+      "y": 8020
+    },
+    "CollectionsPrint.dc.html": {
+      "h": 794,
+      "title": "দৈনিক collection · A4 landscape print",
+      "w": 1123,
+      "x": 3634,
+      "y": 10720
+    },
+    "DueReport.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "Branch due report",
+      "w": 1366,
+      "x": 5784,
+      "y": 5320
+    },
+    "DueReportDark.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "Branch due report · dark · as of",
+      "w": 1366,
+      "x": 5784,
+      "y": 8020
+    },
+    "Main.dc.html": {
+      "h": 4900,
+      "title": "Design system · tokens & components",
+      "w": 1366,
+      "x": 0,
+      "y": 0
+    },
+    "Receipt.dc.html": {
+      "h": 794,
+      "title": "Receipt · A5 print",
+      "w": 559,
+      "x": 2356,
+      "y": 10720
+    },
+    "ReceiptReversed.dc.html": {
+      "h": 794,
+      "title": "Receipt · A5 · reversed",
+      "w": 559,
+      "x": 2995,
+      "y": 10720
+    },
+    "ReceiptScreen.dc.html": {
+      "expand": "fill",
+      "h": 1040,
+      "title": "Receipt · on screen",
+      "w": 1366,
+      "x": 910,
+      "y": 10720
+    },
+    "Setup.dc.html": {
+      "expand": "fill",
+      "h": 2280,
+      "is_interactive": true,
+      "title": "Setup",
+      "w": 1366,
+      "x": 7230,
+      "y": 5320
+    },
+    "SetupDark.dc.html": {
+      "expand": "fill",
+      "h": 2280,
+      "is_interactive": true,
+      "title": "Setup · dark",
+      "w": 1366,
+      "x": 7230,
+      "y": 8020
+    },
+    "Sidebar.dc.html": {
+      "h": 900,
+      "title": "Component · Sidebar",
+      "w": 256,
+      "x": 1446,
+      "y": 0
+    },
+    "StudentDetail.dc.html": {
+      "expand": "fill",
+      "h": 1480,
+      "is_interactive": true,
+      "title": "Student page · টাকা নাও",
+      "w": 1366,
+      "x": 1446,
+      "y": 5320
+    },
+    "StudentDetailDark.dc.html": {
+      "expand": "fill",
+      "h": 1560,
+      "is_interactive": true,
+      "title": "Student page · dark · payment taken",
+      "w": 1366,
+      "x": 1446,
+      "y": 8020
+    },
+    "StudentDetailMobile.dc.html": {
+      "h": 2160,
+      "is_interactive": true,
+      "title": "Student page · phone 375",
+      "w": 375,
+      "x": 455,
+      "y": 10720
+    },
+    "Students.dc.html": {
+      "expand": "fill",
+      "h": 2000,
+      "is_interactive": true,
+      "title": "Student তালিকা (home)",
+      "w": 1366,
+      "x": 0,
+      "y": 5320
+    },
+    "StudentsDark.dc.html": {
+      "expand": "fill",
+      "h": 2000,
+      "is_interactive": true,
+      "title": "Student তালিকা · dark",
+      "w": 1366,
+      "x": 0,
+      "y": 8020
+    },
+    "StudentsMobile.dc.html": {
+      "h": 1960,
+      "is_interactive": true,
+      "title": "Student তালিকা · phone 375",
+      "w": 375,
+      "x": 0,
+      "y": 10720
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-11T15:50:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "t-foundations",
+    "t-light",
+    "t-dark",
+    "t-phone",
+    "howto",
+    "wording"
+  ],
+  "notes": {
+    "howto": {
+      "fill": "green",
+      "text": "How to read this canvas\n\n• Every screen has Tweaks: dark on/off plus a view switch (loading, empty, errors, branch gate, success, paid, as-of…).\n• Press Play on the Student page and ভর্তি: they work. Type an amount or hit Pay full due, then টাকা নাও; press Reverse on a payment; tick courses and pick a discount chip.\n• The moon button at the bottom of the sidebar flips light/dark live.\n• The dark row imports the same screens with dark on, so one source serves both modes.\n• Phone frames are the same pages at 375 px: the sidebar becomes a top bar with scrollable tabs, the student table becomes cards.\n• All tokens and component styles sit in one plain-CSS stylesheet (custom properties, no framework), ready to become frontend/src/index.css.",
+      "w": 460,
+      "x": 1782,
+      "y": 0
+    },
+    "t-dark": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "Screens · dark",
+      "w": 240,
+      "x": 0,
+      "y": 7720
+    },
+    "t-foundations": {
+      "kind": "title1",
+      "maxW": 2922,
+      "text": "Fee & Due Ledger · Foundations",
+      "w": 240,
+      "x": 0,
+      "y": -320
+    },
+    "t-light": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "Screens · light · 1366 px",
+      "w": 240,
+      "x": 0,
+      "y": 5020
+    },
+    "t-phone": {
+      "kind": "title1",
+      "maxW": 4757,
+      "text": "Phone 375 px · Receipt A5 · Report A4 landscape",
+      "w": 240,
+      "x": 0,
+      "y": 10420
+    },
+    "wording": {
+      "fill": "orange",
+      "text": "Wording: what changed (for the tests)\n\nNo existing label was reworded. Nav keeps the same five labels, regrouped: Student তালিকা and ভর্তি under Desk, the two reports under Reports, Setup under Admin.\n\nNew text added:\n• Sidebar: Desk, Reports, Admin · Dark mode · All times in Dhaka (UTC+6) · Receipts and reports use this branch. · Pick the branch this desk works at.\n• A helper line under “Select your branch first.” on every gate\n• One subtitle under each H1\n• Card sub-labels (Still to collect, N% of payable collected, receipts issued, before reversals, should be in the drawer, admitted here…)\n• Student list: ভর্তি button, Paid badge, phone-card “paid of payable”, no-match hint\n• Student page: Click a receipt number to print it again. · Fully-paid sub-line\n• ভর্তি: All are ticked… N of 6 chosen · What they will pay · Total payable · Choose a program to see the fees. · Copy / Copied · Registration number line · Go to Setup →\n• Reports: Daily collection report / Branch due report eyebrows · Today · still open · Live / Historical badges · N% collected · View students · Total row · 12 payments row · A quiet day: nothing to count.\n• Setup: Add a program · Programs count · N courses · Created at ৳ … · Name / Fee (৳) column heads\n• Receipt: Taka three thousand only · Computer-generated receipt line · Prints on A5 portrait… hint\n• A4 report: Printed … (Dhaka time) · Page 1 of 1 · Cash counted / Cashier / Manager signature lines",
+      "w": 600,
+      "x": 2322,
+      "y": 0
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Sidebar.dc.html",
+    "Students.dc.html",
+    "StudentDetail.dc.html",
+    "Admission.dc.html",
+    "Collections.dc.html",
+    "DueReport.dc.html",
+    "Setup.dc.html",
+    "StudentsDark.dc.html",
+    "StudentDetailDark.dc.html",
+    "AdmissionDark.dc.html",
+    "CollectionsDark.dc.html",
+    "DueReportDark.dc.html",
+    "SetupDark.dc.html",
+    "StudentsMobile.dc.html",
+    "StudentDetailMobile.dc.html",
+    "ReceiptScreen.dc.html",
+    "Receipt.dc.html",
+    "ReceiptReversed.dc.html",
+    "CollectionsPrint.dc.html"
+  ],
+  "pages": [],
+  "title": "Fee & Due Ledger"
+}

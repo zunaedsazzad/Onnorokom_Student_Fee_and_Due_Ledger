@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nusrat Jahan · Student</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/a3dbb6738502132a0bf12739a38e98e9">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+.subline{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;color:var(--muted);font-size:14.5px}
+.subline .sep{opacity:.5}
+.due-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:12px 14px;border-radius:12px;background:var(--orange-soft);font-size:15px}
+.due-line .money-due{font-size:22px}
+.branch-tag{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+</style>
+</helmet>
+<div class="ledger {{themeClass}} app">
+<div class="sb-slot"><dc-import name="Sidebar" active="students" dark="{{dark}}" branch-state="{{branchState}}" on-toggle-theme="{{toggleTheme}}" hint-size="256px,900px"></dc-import></div>
+<main class="main">
+<div class="main-inner">
+
+<header class="page-head">
+<div class="page-head-text">
+<h1>Nusrat Jahan</h1>
+<p class="subline"><span class="mono" style="color: var(--text); font-weight: 600">0012600024</span><span class="sep">·</span><span>Udvash HSC 2027 Academic</span><span class="sep">·</span><span class="mono">01712345678</span><span class="sep">·</span><span>admitted at Farmgate, 05 Dec 2026, 11:20 am</span></p>
+</div>
+<div class="page-actions"><a class="btn btn-secondary" href="Students.dc.html">← All students</a></div>
+</header>
+
+<dl class="cards">
+<div class="card"><dt>Payable</dt><dd>৳ 26,730</dd><span class="card-sub">Fixed at admission · discount 10%</span></div>
+<div class="card"><dt>Paid</dt><dd class="money-paid">{{paidStr}}</dd><div class="meter" role="img" aria-label="{{pctLabel}}" style="margin-top: 4px"><span style="width: {{pct}}"></span></div><span class="card-sub">{{pctLabel}}</span></div>
+<div class="card card-wide {{dueCardClass}}"><dt><sc-if value="{{hasDue}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4M12 17h.01"></path></svg></sc-if><sc-if value="{{fullyPaid}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>Due</dt><dd>{{dueStr}}</dd><span class="card-sub">{{dueSub}}</span></div>
+</dl>
+
+<div class="grid-2">
+<section class="panel panel-pay" aria-labelledby="pay-h" style="display: flex; flex-direction: column; gap: 16px">
+<div class="panel-head"><div class="panel-title"><span class="title-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle><path d="M6 12h.01M18 12h.01"></path></svg></span><h2 id="pay-h" class="bn" style="font-size: 22px">টাকা নাও</h2></div></div>
+
+<sc-if value="{{gate}}" hint-placeholder-val="{{ false }}">
+<div class="gate" role="note" style="padding: 20px"><span class="gate-arrow" style="width: 46px; height: 46px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></span><div><strong>Select your branch first.</strong><p class="muted" style="margin-top: 4px">Use the Branch box at the top of the menu. It decides which receipt series this payment uses.</p></div></div>
+</sc-if>
+
+<sc-if value="{{showSuccess}}" hint-placeholder-val="{{ false }}">
+<div class="success-hero" role="status"><span class="tick"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><p style="flex: 1; min-width: 200px; font-size: 16px; font-weight: 600">Receipt <span class="mono">{{lastNo}}</span> issued for {{lastAmt}}.</p><a class="btn btn-primary" href="Receipt.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>Print receipt</a></div>
+</sc-if>
+
+<sc-if value="{{showPaidState}}" hint-placeholder-val="{{ false }}">
+<div class="empty" style="padding: 22px 12px; gap: 8px">
+<span class="empty-icon" style="background: var(--green-soft); color: var(--green); width: 60px; height: 60px; border-radius: 50%"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+<strong style="font-size: 19px">Fully paid. Nothing is due.</strong>
+<span>Every taka of ৳ 26,730 is collected. Nice work.</span>
+</div>
+</sc-if>
+
+<sc-if value="{{showForm}}" hint-placeholder-val="{{ true }}">
+<form onSubmit="{{submit}}" style="display: flex; flex-direction: column; gap: 16px" novalidate="">
+<p class="due-line">Current due: <b class="money money-due">{{dueStr}}</b><span class="muted">·</span><span>receipt from <span class="branch-tag">Farmgate (001)</span></span></p>
+<div class="field">
+<label class="label" for="amt">Amount (৳)</label>
+<div class="input-with-action">
+<input id="amt" class="input input-money input-xl" inputmode="numeric" autocomplete="off" placeholder="0" value="{{amount}}" onChange="{{onAmount}}" aria-invalid="{{amtInvalid}}" aria-describedby="amt-msg" disabled="{{pending}}">
+<button type="button" class="btn btn-secondary" onClick="{{payFull}}" disabled="{{pending}}">Pay full due</button>
+</div>
+<sc-if value="{{amountErr}}" hint-placeholder-val="{{ false }}"><p id="amt-msg" class="error" role="alert"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{amountErr}}</p></sc-if>
+</div>
+<details class="disclosure">
+<summary><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>Backdate this payment</summary>
+<div class="field" style="margin-top: 10px; max-width: 320px"><label class="label" for="rcv">Received at <span class="label-opt">(optional)</span></label><input id="rcv" class="input" type="datetime-local" max="2026-12-11T21:44" min="2026-12-10T00:00"><span class="hint">Leave empty to use the current time. Today or yesterday only, in Dhaka time.</span></div>
+</details>
+<sc-if value="{{notPending}}" hint-placeholder-val="{{ true }}"><button type="submit" class="btn btn-pay btn-block">টাকা নাও</button></sc-if>
+<sc-if value="{{pending}}" hint-placeholder-val="{{ false }}"><button type="submit" class="btn btn-pay btn-block" disabled="" aria-busy="true"><span class="spinner"></span>Saving…</button></sc-if>
+</form>
+</sc-if>
+</section>
+
+<section class="panel panel-flush" aria-labelledby="courses-h">
+<div class="panel-head"><div class="panel-title"><span class="title-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg></span><h2 id="courses-h">Courses</h2></div></div>
+<div class="table-scroll">
+<table class="tbl tbl-compact" style="width: 100%">
+<caption style="padding: 0 20px 10px">Fees fixed at admission · discount 10%</caption>
+<thead><tr><th scope="col" style="width: 34%">Course</th><th scope="col" style="width: 22%; text-align: right">Fee</th><th scope="col" style="width: 20%; text-align: right">Discount</th><th scope="col" style="width: 24%; text-align: right">Payable</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="font-weight: 500; color: var(--text); background: none; border-top: 0; font-size: 14.5px">Physics</th><td class="num money">৳ 6,000</td><td class="num money muted">৳ 600</td><td class="num money">৳ 5,400</td></tr>
+<tr><th scope="row" style="font-weight: 500; color: var(--text); background: none; border-top: 0; font-size: 14.5px">Chemistry</th><td class="num money">৳ 6,000</td><td class="num money muted">৳ 600</td><td class="num money">৳ 5,400</td></tr>
+<tr><th scope="row" style="font-weight: 500; color: var(--text); background: none; border-top: 0; font-size: 14.5px">Biology</th><td class="num money">৳ 5,500</td><td class="num money muted">৳ 550</td><td class="num money">৳ 4,950</td></tr>
+<tr><th scope="row" style="font-weight: 500; color: var(--text); background: none; border-top: 0; font-size: 14.5px">Higher Math</th><td class="num money">৳ 5,500</td><td class="num money muted">৳ 550</td><td class="num money">৳ 4,950</td></tr>
+<tr><th scope="row" style="font-weight: 500; color: var(--text); background: none; border-top: 0; font-size: 14.5px">English</th><td class="num money">৳ 3,500</td><td class="num money muted">৳ 350</td><td class="num money">৳ 3,150</td></tr>
+<tr><th scope="row" style="font-weight: 500; color: var(--text); background: none; border-top: 0; font-size: 14.5px">ICT</th><td class="num money">৳ 3,200</td><td class="num money muted">৳ 320</td><td class="num money">৳ 2,880</td></tr>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td class="num money">৳ 29,700</td><td class="num money">৳ 2,970</td><td class="num money">৳ 26,730</td></tr></tfoot>
+</table>
+</div>
+</section>
+</div>
+
+<section class="panel panel-flush" aria-labelledby="pay-list-h">
+<div class="panel-head"><div class="panel-title"><span class="title-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"></path><path d="M16 8h-6M16 12h-6M13 16h-3"></path></svg></span><h2 id="pay-list-h">Payments</h2></div><span class="hint">Click a receipt number to print it again.</span></div>
+<div class="table-scroll">
+<table class="tbl" style="width: 100%; min-width: 640px">
+<thead><tr><th scope="col" style="width: 18%">Receipt</th><th scope="col" style="width: 14%; text-align: right">Amount</th><th scope="col" style="width: 22%">Received</th><th scope="col" style="width: 14%">Branch</th><th scope="col" style="width: 14%">Status</th><th scope="col" style="width: 18%; text-align: right"><span class="sr-only">Actions</span></th></tr></thead>
+<tbody>
+<sc-for list="{{payments}}" as="p" hint-placeholder-count="4">
+<tr class="{{p.rowClass}}">
+<td><a class="mono" href="{{p.href}}" title="Open the printable receipt" style="font-weight: 600">{{p.no}}</a></td>
+<td class="num"><span class="money" style="font-weight: 600">{{p.amt}}</span></td>
+<td>{{p.received}}</td>
+<td>{{p.branch}}</td>
+<td><sc-if value="{{p.active}}" hint-placeholder-val="{{ true }}"><span class="badge badge-active"><span class="dot"></span>Active</span></sc-if><sc-if value="{{p.reversed}}" hint-placeholder-val="{{ false }}"><span class="badge badge-reversed"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>Reversed</span></sc-if></td>
+<td class="num"><sc-if value="{{p.canReverse}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn btn-secondary btn-small" onClick="{{p.reverse}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-15-6.7L3 13"></path></svg>Reverse</button></sc-if><sc-if value="{{p.lockedReverse}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn btn-secondary btn-small" disabled="" title="Choose a branch first">Reverse</button></sc-if></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="panel panel-flush" aria-labelledby="rev-h">
+<div class="panel-head"><div class="panel-title"><span class="title-icon" style="background: var(--danger-soft); color: var(--danger)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-15-6.7L3 13"></path></svg></span><h2 id="rev-h">Reversals</h2></div></div>
+<div class="table-scroll">
+<table class="tbl" style="width: 100%; min-width: 640px">
+<thead><tr><th scope="col" style="width: 17%">Original receipt</th><th scope="col" style="width: 13%; text-align: right">Amount</th><th scope="col" style="width: 30%">Reason</th><th scope="col" style="width: 22%">Reversed</th><th scope="col" style="width: 18%">Reversing branch</th></tr></thead>
+<tbody>
+<sc-for list="{{reversals}}" as="r" hint-placeholder-count="1">
+<tr><td class="mono" style="font-weight: 600">{{r.no}}</td><td class="num"><span class="money money-neg">{{r.amt}}</span></td><td>{{r.reason}}</td><td>{{r.at}}</td><td>{{r.branch}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+</div>
+</main>
+
+<sc-if value="{{dlgOpen}}" hint-placeholder-val="{{ false }}">
+<div class="backdrop">
+<dialog open="" class="dlg" aria-modal="true" aria-labelledby="dlg-t">
+<div class="dlg-head"><span class="dlg-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-15-6.7L3 13"></path></svg></span><h2 id="dlg-t">Reverse receipt <span class="mono">{{dlg.no}}</span>?</h2></div>
+<div class="dlg-body">
+<p>Receipt <span class="mono">{{dlg.no}}</span> for <b>{{dlg.amt}}</b> will no longer count as paid, so the due goes up by that amount. The receipt number is never reused.</p>
+<div class="field">
+<label class="label" for="reason">Reason</label>
+<textarea id="reason" class="textarea" rows="3" maxlength="500" value="{{dlg.reason}}" onChange="{{onReason}}" aria-invalid="{{dlg.invalid}}" disabled="{{dlg.pending}}"></textarea>
+<sc-if value="{{dlg.err}}" hint-placeholder-val="{{ false }}"><p class="error" role="alert"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>{{dlg.err}}</p></sc-if>
+<sc-if value="{{dlg.noErr}}" hint-placeholder-val="{{ true }}"><span class="hint">At least 5 characters.</span></sc-if>
+</div>
+</div>
+<div class="dlg-foot">
+<button type="button" class="btn btn-secondary" onClick="{{closeDlg}}" disabled="{{dlg.pending}}">Cancel</button>
+<sc-if value="{{dlg.idle}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn btn-danger" onClick="{{confirmReverse}}">Reverse payment</button></sc-if>
+<sc-if value="{{dlg.pending}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn btn-danger" disabled="" aria-busy="true"><span class="spinner"></span>Reversing…</button></sc-if>
+</div>
+</dialog>
+</div>
+</sc-if>
+
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+<div class="toasts" role="status" aria-live="polite">
+<div class="toast toast-success"><span class="toast-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span>{{toast}}</span><button type="button" class="toast-close" aria-label="Dismiss" onClick="{{closeToast}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"payState":{"editor":"enum","options":["form","error","pending","success","paid","no-branch"],"default":"form"},"dialog":{"editor":"enum","options":["closed","open","error","pending"],"default":"closed"},"$preview":{"width":1366,"height":1480}}'>
+class Component extends DCLogic {
+  taka(n) {
+    const neg = n < 0;
+    const s = String(Math.abs(Math.round(n)));
+    let last3 = s.slice(-3);
+    let rest = s.slice(0, -3);
+    if (rest) last3 = ',' + last3;
+    rest = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+    return (neg ? '−' : '') + '৳ ' + rest + last3;
+  }
+  ps() {
+    const s = this.state || {};
+    return s.ps ?? this.props.payState ?? 'form';
+  }
+  base() {
+    const ps = this.props.payState ?? 'form';
+    const payments = [
+      { no: '0010000029', amount: 4000, received: '10 Dec 2026, 04:10 pm', branch: 'Farmgate', status: 'Active' },
+      { no: '0010000026', amount: 3500, received: '07 Dec 2026, 11:05 am', branch: 'Farmgate', status: 'Active' },
+      { no: '0020000187', amount: 2000, received: '06 Dec 2026, 06:20 pm', branch: 'Mirpur', status: 'Reversed' },
+      { no: '0010000019', amount: 4500, received: '05 Dec 2026, 11:32 am', branch: 'Farmgate', status: 'Active' }
+    ];
+    const reversals = [
+      { no: '0020000187', amount: 2000, reason: 'Cheque bounced; cash not received', at: '07 Dec 2026, 10:15 am', branch: 'Mirpur' }
+    ];
+    let last = null;
+    if (ps === 'success') { payments.unshift({ no: '0010000042', amount: 3000, received: '11 Dec 2026, 10:15 am', branch: 'Farmgate', status: 'Active' }); last = { no: '0010000042', amount: 3000 }; }
+    if (ps === 'paid') { payments.unshift({ no: '0010000042', amount: 14730, received: '11 Dec 2026, 10:15 am', branch: 'Farmgate', status: 'Active' }); }
+    return { payments, reversals, last, nextSerial: 43 };
+  }
+  data() {
+    const s = this.state || {};
+    return s.data || this.base();
+  }
+  dueOf(d) {
+    const paid = d.payments.filter((p) => p.status === 'Active').reduce((a, p) => a + p.amount, 0);
+    return { paid, due: 26730 - paid };
+  }
+  renderVals() {
+    const s = this.state || {};
+    const dark = s.dark ?? this.props.dark ?? false;
+    const ps = this.ps();
+    const d = this.data();
+    const { paid, due } = this.dueOf(d);
+    const gate = ps === 'no-branch';
+    const pending = !!s.pending || ps === 'pending';
+    const amount = s.amount ?? (ps === 'error' ? '20000' : ps === 'pending' ? '3,000' : '');
+    const amountErr = 'amountErr' in s ? s.amountErr : (ps === 'error' ? 'Amount 20000 is more than the current due of 14730.' : null);
+    const pct = Math.round((paid / 26730) * 100);
+
+    const dp = this.props.dialog ?? 'closed';
+    let dlg = s.dlg;
+    if (dlg === undefined) {
+      dlg = dp === 'closed' ? null : {
+        no: '0010000026', amount: 3500,
+        reason: dp === 'error' ? 'Typo' : dp === 'pending' ? 'Cheque bounced; cash not received' : '',
+        err: dp === 'error' ? 'Give a reason of at least 5 characters.' : null,
+        pending: dp === 'pending'
+      };
+    }
+    const toast = s.toast !== undefined ? s.toast : (ps === 'success' ? 'Receipt 0010000042 issued' : null);
+
+    return {
+      dark,
+      themeClass: dark ? 'theme-dark' : 'theme-light',
+      toggleTheme: () => this.setState({ dark: !dark }),
+      branchState: gate ? 'none' : 'chosen',
+      paidStr: this.taka(paid),
+      dueStr: this.taka(due),
+      pct: pct + '%',
+      pctLabel: pct + '% of payable collected',
+      hasDue: due > 0,
+      fullyPaid: due <= 0,
+      dueCardClass: due > 0 ? 'card-due' : 'card-net',
+      dueSub: due > 0 ? 'Still to collect' : 'Nothing left to collect',
+      gate,
+      showSuccess: !gate && !!d.last,
+      lastNo: d.last ? d.last.no : '',
+      lastAmt: d.last ? this.taka(d.last.amount) : '',
+      showPaidState: !gate && due <= 0,
+      showForm: !gate && due > 0,
+      amount,
+      amountErr,
+      amtInvalid: amountErr ? 'true' : 'false',
+      pending,
+      notPending: !pending,
+      onAmount: (e) => this.setState({ amount: e.target.value, amountErr: null }),
+      payFull: () => this.setState({ amount: this.taka(due).replace('৳ ', ''), amountErr: null }),
+      submit: (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        if (pending) return;
+        const raw = String(amount).replace(/[,\s]/g, '');
+        let err = null;
+        const n = Number(raw);
+        if (!raw) err = 'Amount is required.';
+        else if (!/^-?\d+(\.\d+)?$/.test(raw)) err = 'Amount must be a number.';
+        else if (!Number.isInteger(n)) err = 'Amount must be a whole number of taka.';
+        else if (n <= 0) err = 'Amount must be more than 0.';
+        else if (n > due) err = 'Amount ' + n + ' is more than the current due of ' + due + '.';
+        if (err) { this.setState({ amountErr: err }); return; }
+        this.setState({ pending: true, amountErr: null });
+        setTimeout(() => {
+          const cur = this.data();
+          const no = '00100000' + String(cur.nextSerial).padStart(2, '0');
+          const payments = [{ no, amount: n, received: '11 Dec 2026, 09:44 pm', branch: 'Farmgate', status: 'Active' }].concat(cur.payments);
+          this.setState({ pending: false, ps: 'form', amount: '', data: { ...cur, payments, last: { no, amount: n }, nextSerial: cur.nextSerial + 1 }, toast: 'Receipt ' + no + ' issued' });
+          setTimeout(() => this.setState({ toast: null }), 5000);
+        }, 700);
+      },
+      payments: d.payments.map((p) => ({
+        no: p.no,
+        amt: this.taka(p.amount),
+        received: p.received,
+        branch: p.branch,
+        active: p.status === 'Active',
+        reversed: p.status === 'Reversed',
+        rowClass: p.status === 'Reversed' ? 'row-reversed' : '',
+        href: p.status === 'Reversed' ? 'ReceiptReversed.dc.html' : 'Receipt.dc.html',
+        canReverse: p.status === 'Active' && !gate,
+        lockedReverse: p.status === 'Active' && gate,
+        reverse: () => this.setState({ dlg: { no: p.no, amount: p.amount, reason: '', err: null, pending: false } })
+      })),
+      reversals: d.reversals.map((r) => ({ no: r.no, amt: this.taka(-r.amount), reason: r.reason, at: r.at, branch: r.branch })),
+      dlgOpen: !!dlg,
+      dlg: dlg ? {
+        no: dlg.no, amt: this.taka(dlg.amount), reason: dlg.reason, err: dlg.err, noErr: !dlg.err,
+        invalid: dlg.err ? 'true' : 'false', pending: !!dlg.pending, idle: !dlg.pending
+      } : { no: '', amt: '', reason: '', err: null, noErr: true, invalid: 'false', pending: false, idle: true },
+      onReason: (e) => {
+        const v = e.target.value;
+        const t = v.trim();
+        const err = t.length > 500 ? 'Reason can be at most 500 characters.' : (t.length > 0 && t.length < 5 ? 'Give a reason of at least 5 characters.' : null);
+        this.setState({ dlg: { ...dlg, reason: v, err } });
+      },
+      closeDlg: () => { if (!dlg || !dlg.pending) this.setState({ dlg: null }); },
+      confirmReverse: () => {
+        if (!dlg) return;
+        const t = (dlg.reason || '').trim();
+        if (t.length < 5) { this.setState({ dlg: { ...dlg, err: 'Give a reason of at least 5 characters.' } }); return; }
+        this.setState({ dlg: { ...dlg, pending: true } });
+        setTimeout(() => {
+          const cur = this.data();
+          const payments = cur.payments.map((p) => (p.no === dlg.no ? { ...p, status: 'Reversed' } : p));
+          const reversals = [{ no: dlg.no, amount: dlg.amount, reason: t, at: '11 Dec 2026, 09:44 pm', branch: 'Farmgate' }].concat(cur.reversals);
+          this.setState({ dlg: null, ps: 'form', data: { ...cur, payments, reversals, last: null }, toast: 'Receipt ' + dlg.no + ' reversed' });
+          setTimeout(() => this.setState({ toast: null }), 5000);
+        }, 800);
+      },
+      toast,
+      closeToast: () => this.setState({ toast: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

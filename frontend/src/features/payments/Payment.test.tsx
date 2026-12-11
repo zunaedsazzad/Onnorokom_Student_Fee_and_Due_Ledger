@@ -138,7 +138,7 @@ describe('Taking a payment', () => {
   it('posts the amount with an idempotency key and refreshes the ledger without a reload', async () => {
     const { user, posted } = setup()
     const form = await screen.findByRole('form', { name: 'Take payment' })
-    expect(await within(form).findByText(/receipt from/)).toHaveTextContent(
+    expect(await within(form).findByText(/Current due/)).toHaveTextContent(
       'Current due: ৳ 10,300 · receipt from Mirpur (001)',
     )
 
@@ -150,7 +150,7 @@ describe('Taking a payment', () => {
       { body: { amount: 5000, receivedAt: null, branchId: 'b-1' }, key: expect.any(String) },
     ])
     expect(screen.getByText(/issued for/)).toHaveTextContent(
-      'Receipt 0010000042 issued for ৳ 5,000. Print receipt',
+      'Receipt 0010000042 issued for ৳ 5,000.',
     )
     expect(screen.getByRole('link', { name: 'Print receipt' })).toHaveAttribute(
       'href',
