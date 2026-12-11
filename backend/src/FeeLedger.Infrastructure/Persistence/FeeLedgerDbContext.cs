@@ -1,3 +1,4 @@
+using FeeLedger.Domain.Audit;
 using FeeLedger.Application.Common.Abstractions;
 using FeeLedger.Domain.Branches;
 using FeeLedger.Domain.Ledger;
@@ -26,6 +27,10 @@ public sealed class FeeLedgerDbContext(DbContextOptions<FeeLedgerDbContext> opti
     public DbSet<Payment> Payments => Set<Payment>();
 
     public DbSet<Reversal> Reversals => Set<Reversal>();
+
+    public DbSet<Cashier> Cashiers => Set<Cashier>();
+
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

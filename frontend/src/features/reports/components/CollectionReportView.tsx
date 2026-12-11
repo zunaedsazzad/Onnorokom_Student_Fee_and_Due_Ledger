@@ -42,7 +42,7 @@ const paymentColumns: Column<CollectionPayment>[] = [
   {
     key: 'student',
     header: 'Student',
-    width: '44%',
+    width: '32%',
     cellClassName: 'stu-cell',
     render: studentCell,
   },
@@ -52,6 +52,19 @@ const paymentColumns: Column<CollectionPayment>[] = [
     align: 'right',
     width: '16%',
     render: (p) => <Money amount={p.amount} />,
+  },
+  {
+    // EX-02/03: how it was paid and who took it.
+    key: 'method',
+    header: 'Paid by',
+    width: '12%',
+    render: (p) => (
+      <>
+        {translate(p.method ?? 'Cash', getLang())}
+        {p.transactionId && <div className="cell-sub mono">{p.transactionId}</div>}
+        {p.cashierName && <div className="cell-sub">{p.cashierName}</div>}
+      </>
+    ),
   },
   {
     key: 'time',
@@ -243,6 +256,7 @@ function ReportBody({ report, isToday }: { report: CollectionReport; isToday: bo
             </span>
           </div>
         </dl>
+        <MethodSplit summary={summary} />
       </section>
 
       <section className="panel panel-flush" aria-labelledby="report-payments">
@@ -344,6 +358,11 @@ function PrintedReport({ report, printedAt }: { report: CollectionReport; printe
           <b>{formatTaka(summary.netCash)}</b>
         </div>
       </div>
+      {summary.byMethod && summary.byMethod.some((m) => m.method !== 'Cash') && (
+        <p className="pr-methods">
+          {summary.byMethod.map((m) => `${t(m.method)}: ${formatTaka(m.net)}`).join('  ·  ')}
+        </p>
+      )}
       <div className="pr-section">
         <h2 className="ph">{t('Payments')}</h2>
         <table className="pt">
@@ -455,4 +474,33 @@ const dayFormat = new Intl.DateTimeFormat('en-GB', {
 /** "2026-12-10" → "Thursday, 10 December 2026"; a calendar date, so no time zone shift. */
 function formatDay(isoDate: string): string {
   return dayFormat.format(new Date(`${isoDate}T00:00:00Z`))
+}
+
+/**
+ * The day's net by payment method (EX-03), so the cash drawer is counted against Cash only and
+ * bKash/Nagad/bank are matched against their statements. Hidden on an all-cash day.
+ */
+function MethodSplit({ summary }: { summary: CollectionReport['summary'] }) {
+  const t = useT()
+  const methods = summary.byMethod ?? []
+  if (!methods.some((m) => m.method !== 'Cash')) return null
+  return (
+    <div className="method-split" role="group" aria-label={t('By payment method')}>
+      <span className="method-split-title">{t('By payment method')}</span>
+      <ul>
+        {methods.map((m) => (
+          <li key={m.method}>
+            <span>{t(m.method)}</span>
+            <b>
+              <Money amount={m.net} />
+            </b>
+            <span className="cell-sub">
+              {t(m.paymentCount === 1 ? '{n} payment' : '{n} payments', { n: m.paymentCount })}
+              {m.reversed > 0 && <> · −{formatTaka(m.reversed)}</>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }

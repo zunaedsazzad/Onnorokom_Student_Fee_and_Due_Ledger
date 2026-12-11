@@ -1,4 +1,4 @@
-using FeeLedger.Application.Common.Errors;
+using FeeLedger.Application.Common.Csv;
 using FeeLedger.Application.Features.Reports;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -16,11 +16,10 @@ internal sealed class ReportEndpoints : IEndpointModule
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        app.MapGet("/branches/{branchId:guid}/due-report",
-                async (Guid branchId, string? asOf, GetDueReportHandler handler, CancellationToken ct) =>
-                    TypedResults.Ok(await handler.HandleAsync(branchId, asOf, ct)))
+        app.MapGet("/branches/{branchId:guid}/due-report", GetDueReportAsync)
             .WithTags("Reports")
             .WithName("GetDueReport")
+            .Produces(StatusCodes.Status200OK, contentType: CsvFile.ContentType)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
@@ -33,17 +32,25 @@ internal sealed class ReportEndpoints : IEndpointModule
         GetCollectionReportHandler handler,
         CancellationToken ct)
     {
-        var csv = format switch
-        {
-            null or "" or "json" => false,
-            "csv" => true,
-            _ => throw new BadRequestException("Format must be json or csv.", ErrorCodes.ValidationFailed,
-                new Dictionary<string, string[]>(StringComparer.Ordinal) { ["format"] = ["Format must be json or csv."] }),
-        };
-
+        var csv = CsvFile.IsRequested(format);
         var report = await handler.HandleAsync(branchId, date, ct);
         return csv
             ? TypedResults.File(CollectionCsv.ToBytes(report), CollectionCsv.ContentType, CollectionCsv.FileName(report))
+            : TypedResults.Ok(report);
+    }
+
+    /// <summary><c>?asOf=YYYY-MM-DD</c> (default: now); <c>&amp;format=csv</c> downloads a file (EX-12).</summary>
+    private static async Task<Results<Ok<DueReportResponse>, FileContentHttpResult>> GetDueReportAsync(
+        Guid branchId,
+        string? asOf,
+        string? format,
+        GetDueReportHandler handler,
+        CancellationToken ct)
+    {
+        var csv = CsvFile.IsRequested(format);
+        var report = await handler.HandleAsync(branchId, asOf, ct);
+        return csv
+            ? TypedResults.File(ExportCsv.DueReport(report), CsvFile.ContentType, ExportCsv.DueReportFileName(report))
             : TypedResults.Ok(report);
     }
 }

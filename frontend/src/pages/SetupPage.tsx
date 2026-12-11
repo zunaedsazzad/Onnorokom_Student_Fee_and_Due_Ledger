@@ -1,4 +1,5 @@
 import { BranchTable } from '@/features/branches/components/BranchTable'
+import { CashierSetup } from '@/features/branches/components/CashierSetup'
 import { CreateBranchForm } from '@/features/branches/components/CreateBranchForm'
 import { CreateProgramForm } from '@/features/programs/components/CreateProgramForm'
 import { ProgramList } from '@/features/programs/components/ProgramList'
@@ -6,7 +7,7 @@ import { PageHeader, PanelTitle } from '@/shared/ui/feedback'
 import { Icon } from '@/shared/ui/Icon'
 import { useT } from '@/shared/i18n/lang'
 
-/** Branches, programs and course fees (FR-BR-01..04, FR-PG-01..05). */
+/** Branches, their cashiers (EX-02), programs and course fees (FR-BR-01..04, FR-PG-01..05). */
 export function SetupPage() {
   const t = useT()
   return (
@@ -46,6 +47,7 @@ export function SetupPage() {
           <CreateProgramForm />
         </section>
       </div>
+      <CashierSetup />
       <ProgramList />
     </>
   )

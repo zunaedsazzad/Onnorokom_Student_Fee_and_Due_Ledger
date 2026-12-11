@@ -1,4 +1,6 @@
 using FeeLedger.Api.Infrastructure;
+using FeeLedger.Application.Common.Csv;
+using FeeLedger.Application.Features.Reports;
 using FeeLedger.Application.Features.Students;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,9 +23,14 @@ internal sealed class StudentEndpoints : IEndpointModule
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
-        students.MapGet("/", async ([AsParameters] ListStudentsQuery query, ListStudentsHandler handler,
-                CancellationToken ct) => TypedResults.Ok(await handler.HandleAsync(query, ct)))
+        // ?format=csv downloads every matching row (EX-12); without it, the paged JSON list.
+        students.MapGet("/", async Task<IResult> ([AsParameters] ListStudentsQuery query, ListStudentsHandler handler,
+                CancellationToken ct) => CsvFile.IsRequested(query.Format)
+                    ? TypedResults.File(ExportCsv.Students(await handler.ExportAsync(query, ct)), CsvFile.ContentType,
+                        "students.csv")
+                    : TypedResults.Ok(await handler.HandleAsync(query, ct)))
             .WithName("ListStudents")
+            .Produces(StatusCodes.Status200OK, contentType: CsvFile.ContentType)
             .WithValidation<ListStudentsQuery>();
 
         students.MapGet("/{id:guid}", async (Guid id, GetStudentHandler handler, CancellationToken ct) =>

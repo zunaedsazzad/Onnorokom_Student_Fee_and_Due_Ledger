@@ -23,6 +23,58 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FeeLedger.Domain.Audit.AuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("action");
+
+                    b.Property<string>("Actor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("actor");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Changes")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("changes");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entity_id");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("entity_type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_audit_log");
+
+                    b.HasIndex("At")
+                        .IsDescending()
+                        .HasDatabaseName("ix_audit_log_at");
+
+                    b.HasIndex("EntityId", "At")
+                        .HasDatabaseName("ix_audit_log_entity_id_at");
+
+                    b.ToTable("audit_log", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_audit_log_action", "action IN ('Created', 'Updated')");
+                        });
+                });
+
             modelBuilder.Entity("FeeLedger.Domain.Branches.Branch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -77,6 +129,35 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FeeLedger.Domain.Branches.Cashier", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cashiers");
+
+                    b.HasIndex("BranchId")
+                        .HasDatabaseName("ix_cashiers_branch_id");
+
+                    b.ToTable("cashiers", (string)null);
+                });
+
             modelBuilder.Entity("FeeLedger.Domain.Ledger.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -91,6 +172,15 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
+                    b.Property<Guid?>("CashierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cashier_id");
+
+                    b.Property<string>("CashierName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("cashier_name");
+
                     b.Property<long>("DueAfter")
                         .HasColumnType("bigint")
                         .HasColumnName("due_after");
@@ -100,6 +190,14 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("idempotency_key");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Cash")
+                        .HasColumnName("method");
 
                     b.Property<string>("ReceiptNo")
                         .IsRequired()
@@ -131,8 +229,16 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("student_id");
 
+                    b.Property<string>("TransactionId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("transaction_id");
+
                     b.HasKey("Id")
                         .HasName("pk_payments");
+
+                    b.HasIndex("CashierId")
+                        .HasDatabaseName("ix_payments_cashier_id");
 
                     b.HasIndex("IdempotencyKey")
                         .IsUnique()
@@ -152,17 +258,26 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_payments_branch_id_serial");
 
+                    b.HasIndex("Method", "TransactionId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_payments_method_transaction_id")
+                        .HasFilter("transaction_id IS NOT NULL");
+
                     b.ToTable("payments", null, t =>
                         {
                             t.HasCheckConstraint("ck_payments_amount_positive", "amount > 0");
 
                             t.HasCheckConstraint("ck_payments_due_after_not_negative", "due_after >= 0");
 
+                            t.HasCheckConstraint("ck_payments_method", "method IN ('Cash', 'bKash', 'Nagad', 'Rocket', 'Card', 'Bank')");
+
                             t.HasCheckConstraint("ck_payments_receipt_no_format", "receipt_no ~ '^[0-9]{10}$'");
 
                             t.HasCheckConstraint("ck_payments_received_before_recorded", "received_at <= recorded_at");
 
                             t.HasCheckConstraint("ck_payments_serial_range", "serial BETWEEN 1 AND 9999999");
+
+                            t.HasCheckConstraint("ck_payments_transaction_id", "(method = 'Cash') = (transaction_id IS NULL)");
                         });
                 });
 
@@ -175,6 +290,15 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                     b.Property<long>("Amount")
                         .HasColumnType("bigint")
                         .HasColumnName("amount");
+
+                    b.Property<Guid?>("CashierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cashier_id");
+
+                    b.Property<string>("CashierName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("cashier_name");
 
                     b.Property<long>("DueAfter")
                         .HasColumnType("bigint")
@@ -221,6 +345,9 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_reversals");
+
+                    b.HasIndex("CashierId")
+                        .HasDatabaseName("ix_reversals_cashier_id");
 
                     b.HasIndex("IdempotencyKey")
                         .IsUnique()
@@ -547,6 +674,16 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_branch_receipt_counters_branches_branch_id");
                 });
 
+            modelBuilder.Entity("FeeLedger.Domain.Branches.Cashier", b =>
+                {
+                    b.HasOne("FeeLedger.Domain.Branches.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cashiers_branches_branch_id");
+                });
+
             modelBuilder.Entity("FeeLedger.Domain.Ledger.Payment", b =>
                 {
                     b.HasOne("FeeLedger.Domain.Branches.Branch", null)
@@ -555,6 +692,12 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_payments_branches_branch_id");
+
+                    b.HasOne("FeeLedger.Domain.Branches.Cashier", null)
+                        .WithMany()
+                        .HasForeignKey("CashierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_payments_cashiers_cashier_id");
 
                     b.HasOne("FeeLedger.Domain.Students.Student", null)
                         .WithMany()
@@ -566,6 +709,12 @@ namespace FeeLedger.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("FeeLedger.Domain.Ledger.Reversal", b =>
                 {
+                    b.HasOne("FeeLedger.Domain.Branches.Cashier", null)
+                        .WithMany()
+                        .HasForeignKey("CashierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_reversals_cashiers_cashier_id");
+
                     b.HasOne("FeeLedger.Domain.Branches.Branch", null)
                         .WithMany()
                         .HasForeignKey("PaymentBranchId")

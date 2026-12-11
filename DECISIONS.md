@@ -742,7 +742,14 @@ alternatives considered), and **Evidence** (the code or test that proves it).
   table (`useMediaQuery`), never both, so screen readers do not hear every student twice.
 - **Printing:** the receipt prints on A5 portrait (`@page receipt`) as an Onnorokom Edtech money
   receipt in the panel's green and orange. Its colours are fixed (not theme tokens) and printed
-  exactly (`print-color-adjust: exact`); on a black-and-white printer they fall to readable greys. The daily collection report
+  exactly (`print-color-adjust: exact`); on a black-and-white printer they fall to readable greys.
+  **A receipt is always exactly one page.** In print it is pinned to the A5 content box
+  (128mm wide, 186mm tall: 4mm short of the 190mm box, so rounding or a printer margin cannot
+  spill a blank page) with overflow hidden, and uses a compact layout. Free-text values (names,
+  program, branch, cashier) are held to two lines with an ellipsis. Ids (registration number,
+  transaction id) get three lines, enough for the longest the API accepts, so they always print
+  in full. Checked by printing to PDF in headless Chrome, in English and Bangla: a normal receipt,
+  and a reversed one with every field at its maximum length. Each came out as one A5 page. The daily collection report
   prints as a separate A4 landscape layout with signature lines. That layout is mounted only
   between `beforeprint` and `afterprint`, so its text is not duplicated on screen.
 - **Fonts:** Inter, Hind Siliguri (Bangla) and JetBrains Mono come from Google Fonts. The nginx CSP
@@ -774,6 +781,48 @@ alternatives considered), and **Evidence** (the code or test that proves it).
 - **Guard:** `bn.test.tsx` scans the source and fails when a string shown in the UI has no Bangla
   entry, or when a translation drops a `{placeholder}`.
 - **Bangla typography:** letter-spacing is switched off in Bangla mode; it splits conjuncts.
+
+### D-60 Stretch features (P12): what was built and how it stays additive
+Every item is an additive migration (`AddAuditLog`, `AddPaymentMethodAndCashiers`); no Must path,
+status code or immutability rule changed, and every new request field is optional.
+
+- **EX-10 Audit log.** An EF Core `SaveChanges` interceptor writes one `audit_log` row for every
+  row EF inserts or updates, in the same transaction as the change, so log and data never
+  disagree. A new row stores its values; an update stores only the changed fields as
+  `{ old, new }` (a payment shows the student's `paidAmount`/`due` moving). Idempotency keys and
+  fingerprints are left out as plumbing; counters changed by raw SQL are left out as counters, not
+  facts. The actor is the cashier on a payment or reversal in the same save, else "Office" (no
+  login yet, EX-01). `GET /audit-log?entityType=&entityId=&page=` reads it, newest first; there is
+  no write endpoint. `at` is the time the row was written, so the demo seed's history shows the
+  seed time, not the simulated day.
+- **EX-03 Payment method.** `method` (Cash, bKash, Nagad, Rocket, Card, Bank; default Cash) and
+  `transactionId` (required for every method but Cash, spaces removed, upper-cased). A transaction
+  id pays one receipt only: a pre-check gives 409 `TRANSACTION_ID_USED`, and a partial unique index
+  on `(method, transaction_id)` is the race-safe backstop. CHECK constraints keep method and id
+  consistent in the database too. The collection report adds `summary.byMethod` (collected,
+  reversed by the original payment's method, net); `netCash` keeps its meaning (all methods) so
+  older clients read the same number. CSV columns Method, Transaction id, Cashier are appended at
+  the end, so existing column positions do not move.
+- **EX-02 Cashiers.** A per-branch list (`GET/POST /branches/{id}/cashiers`, names unique per branch
+  ignoring case). The desk picks the cashier once in the box at the top right (remembered per
+  branch in the browser); payments and reversals send `cashierId`, and the server checks the
+  cashier works at the branch taking the money (422 `CASHIER_NOT_AT_BRANCH`). Each row keeps the id
+  **and a copy of the name**, so the receipt prints who took the money even after a rename. A
+  branch with no list works exactly as before; once it has one, the UI will not take money until a
+  cashier is picked. The API keeps `cashierId` optional so the original contract still works.
+- **Idempotency stays compatible.** A plain cash payment (or reversal) with no cashier hashes to the
+  same fingerprint as before P12, so a retry across the upgrade still replays; the extra fields are
+  added to the hash only when used, so changing the method on a retry is a reused key (422).
+- **EX-12 CSV export.** `GET /students?...&format=csv` exports every row the filters match (not one
+  page, capped at 100,000), and `GET /branches/{id}/due-report?format=csv` exports the report with
+  totals. Both share one writer with the collection CSV (`CsvFile`): UTF-8 BOM, CRLF, RFC 4180
+  quoting and the formula-injection guard.
+- **EX-05 QR on the receipt.** The footer carries a QR code of the receipt's own page
+  (`/receipts/{id}`), so a scan shows the live record, including a later reversal. Made with the
+  `qrcode` package (MIT, added with the user's approval) as SVG, so it prints sharp on A5;
+  error-correction level M survives a crease or smudge. If encoding fails the code is simply left
+  out; the receipt number is printed anyway. A test checks the code holds exactly that URL.
+- **Not built (cut line):** EX-06 (day close); see §12.
 
 ## 10. Testing
 
@@ -843,3 +892,10 @@ _Grows with each phase; finalised in P13._
 - OpenTelemetry traces and metrics alongside the structured logs; alerting on 5xx rates and
   receipt-gap checks.
 - Rate limiting on write endpoints; PostgreSQL backups with point-in-time recovery.
+- **EX-06 Day close (not built in P12).** A `day_closes` row per branch and Dhaka date: counted cash
+  entered by the cashier, expected = that day's Cash net from `byMethod`, difference shown as
+  shortfall/excess, closed by the named cashier. A closed day blocks backdated payments into it
+  (BR-14 then reads "today, or yesterday if not closed") and reversals still count on the day they
+  happen, so a closed day's report never changes.
+- **Audit log hardening.** Revoke UPDATE/DELETE on `audit_log` from the application role, add a
+  per-row hash chain, and partition by month once it grows.

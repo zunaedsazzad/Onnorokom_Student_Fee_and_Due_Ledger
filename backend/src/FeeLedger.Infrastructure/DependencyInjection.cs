@@ -2,6 +2,7 @@ using FeeLedger.Application.Common.Abstractions;
 using FeeLedger.Application.Common.Errors;
 using FeeLedger.Infrastructure.Caching;
 using FeeLedger.Infrastructure.Persistence;
+using FeeLedger.Infrastructure.Persistence.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,11 +25,14 @@ public static class DependencyInjection
 
         services.AddOptions<DatabaseOptions>().Bind(configuration.GetSection(DatabaseOptions.SectionName));
 
-        services.AddDbContextPool<FeeLedgerDbContext>(options => options
+        // Audit log (EX-10): stateless apart from the clock, so one instance serves every pooled context.
+        services.AddSingleton<AuditInterceptor>();
+        services.AddDbContextPool<FeeLedgerDbContext>((sp, options) => options
             // No EnableRetryOnFailure: money writes run in explicit transactions with row locks,
             // and blind retries there would need an execution strategy around every unit of work.
             .UseNpgsql(postgres, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history"))
-            .UseSnakeCaseNamingConvention());
+            .UseSnakeCaseNamingConvention()
+            .AddInterceptors(sp.GetRequiredService<AuditInterceptor>()));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<FeeLedgerDbContext>());
         services.AddScoped<ITransactionRunner, EfTransactionRunner>();
         services.AddScoped<IRegistrationSerialAllocator, RegistrationSerialAllocator>();

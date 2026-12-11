@@ -26,6 +26,10 @@ internal static class ConstraintErrors
             "This branch has used all 9,999,999 receipt numbers."),
         [ReversalConfiguration.PaymentUniqueIndex] = new(ErrorCodes.PaymentAlreadyReversed,
             "This payment was already reversed. A payment can be reversed only once."),
+        [PaymentConfiguration.TransactionUniqueIndex] = new(ErrorCodes.TransactionIdUsed,
+            "This transaction id is already on another receipt.", "transactionId"),
+        [CashierConfiguration.NameUniqueIndex] = new(ErrorCodes.CashierNameTaken,
+            "This branch already has a cashier with this name.", "name"),
     };
 
     public static bool TryGet(string? constraintName, out ConstraintError error)

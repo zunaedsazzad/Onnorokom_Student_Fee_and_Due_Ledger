@@ -30,7 +30,7 @@ public sealed class GetStudentHandler(IAppDbContext db) : IHandler
                 orderby p.RecordedAt descending, p.ReceivedAt descending, p.Id descending
                 select new LedgerPaymentResponse(p.Id, p.ReceiptNo, p.Amount, p.ReceivedAt, p.RecordedAt, p.BranchId,
                     b.Name, db.Reversals.Any(r => r.PaymentId == p.Id) ? PaymentStatus.Reversed : PaymentStatus.Active,
-                    p.DueAfter))
+                    p.DueAfter, p.Method, p.TransactionId, p.CashierName))
             .ToListAsync(ct).ConfigureAwait(false);
 
         var reversals = await (
@@ -40,7 +40,7 @@ public sealed class GetStudentHandler(IAppDbContext db) : IHandler
                 where r.StudentId == id
                 orderby r.ReversedAt descending, r.Id descending
                 select new LedgerReversalResponse(r.Id, r.PaymentId, p.ReceiptNo, r.Amount, r.Reason, r.ReversedAt,
-                    r.ReversingBranchId, b.Name, r.DueAfter))
+                    r.ReversingBranchId, b.Name, r.DueAfter, r.CashierName))
             .ToListAsync(ct).ConfigureAwait(false);
 
         return new StudentLedgerResponse(StudentResponse.From(student, names.Program, names.Branch), payments, reversals);

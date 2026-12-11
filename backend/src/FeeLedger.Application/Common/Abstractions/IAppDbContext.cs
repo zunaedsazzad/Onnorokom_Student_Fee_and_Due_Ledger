@@ -1,3 +1,4 @@
+using FeeLedger.Domain.Audit;
 using FeeLedger.Domain.Branches;
 using FeeLedger.Domain.Ledger;
 using FeeLedger.Domain.Programs;
@@ -26,6 +27,10 @@ public interface IAppDbContext
     DbSet<Payment> Payments { get; }
 
     DbSet<Reversal> Reversals { get; }
+
+    DbSet<Cashier> Cashiers { get; }
+
+    DbSet<AuditEntry> AuditEntries { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

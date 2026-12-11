@@ -4,6 +4,66 @@
  * Names, programs, receipt numbers, amounts and dates are data and stay as they are.
  */
 export const BN: Record<string, string> = {
+  // P12: receipt QR (EX-05)
+  'QR code for receipt {no}': 'রসিদ {no}-এর QR কোড',
+  'Scan the code to check it online.': 'অনলাইনে মিলিয়ে দেখতে কোডটি স্ক্যান করুন।',
+  // P12: audit log (EX-10)
+  'Audit log': 'অডিট লগ',
+  'Every record saved or changed, with old and new values. Nothing here can be edited.':
+    'যা কিছু সেভ বা বদলানো হয়েছে, আগের ও নতুন মানসহ। এখানে কিছু বদলানো যায় না।',
+  'Kind of record': 'রেকর্ডের ধরন',
+  'All records': 'সব রেকর্ড',
+  'Show all rows': 'সব সারি দেখান',
+  '{n} entries': '{n}টি এন্ট্রি',
+  Created: 'তৈরি',
+  Updated: 'বদলানো',
+  Office: 'অফিস',
+  When: 'কখন',
+  Record: 'রেকর্ড',
+  By: 'যিনি করেছেন',
+  Values: 'মান',
+  'Loading audit log…': 'অডিট লগ লোড হচ্ছে…',
+  'Nothing recorded yet.': 'এখনো কিছু রেকর্ড হয়নি।',
+  // P12: cashiers (EX-02)
+  '— Who is at the desk? —': '— ডেস্কে কে আছেন? —',
+  'Cashiers at {branch}': '{branch} শাখার ক্যাশিয়ার',
+  Cashiers: 'ক্যাশিয়ার',
+  '{name} added as a cashier': '{name} ক্যাশিয়ার হিসেবে যোগ হয়েছেন',
+  'Add cashier': 'ক্যাশিয়ার যোগ করুন',
+  'Salma Akter': 'সালমা আক্তার',
+  'Pick the cashier in the box at the top right; receipts print the name.':
+    'উপরে ডানের বক্সে ক্যাশিয়ার বাছুন; রসিদে নাম ছাপা হবে।',
+  'Cashier name': 'ক্যাশিয়ারের নাম',
+  'Loading cashiers…': 'ক্যাশিয়ার লোড হচ্ছে…',
+  'Without a list, payments are saved without a cashier name.':
+    'তালিকা না থাকলে টাকা ক্যাশিয়ারের নাম ছাড়াই সেভ হয়।',
+  'Select your branch at the top right to manage its cashiers.':
+    'ক্যাশিয়ার সাজাতে উপরে ডানে আপনার শাখা বাছুন।',
+  'No cashiers yet.': 'এখনো কোনো ক্যাশিয়ার নেই।',
+  'Choose the cashier at the top right before taking money.':
+    'টাকা নেওয়ার আগে উপরে ডানে ক্যাশিয়ার বাছুন।',
+  'Choose the cashier at the top right before reversing.':
+    'ফেরত দেওয়ার আগে উপরে ডানে ক্যাশিয়ার বাছুন।',
+  'Taken by': 'গ্রহণ করেছেন',
+  // P12: payment method (EX-03)
+  'Paid by': 'পরিশোধের মাধ্যম',
+  'Transaction id': 'ট্রানজেকশন আইডি',
+  'From the bKash/Nagad message, card slip or bank deposit.':
+    'বিকাশ/নগদের মেসেজ, কার্ড স্লিপ বা ব্যাংক জমার রসিদ থেকে।',
+  Cash: 'নগদ টাকা',
+  bKash: 'বিকাশ',
+  Nagad: 'নগদ',
+  Rocket: 'রকেট',
+  Card: 'কার্ড',
+  Bank: 'ব্যাংক',
+  'By payment method': 'পরিশোধের মাধ্যম অনুযায়ী',
+  'Transaction id is required for this payment method.': 'এই মাধ্যমে ট্রানজেকশন আইডি দিতে হবে।',
+  'Transaction id can have letters, digits and - _ / . only, at most 64.':
+    'ট্রানজেকশন আইডিতে শুধু অক্ষর, সংখ্যা ও - _ / . চলবে, সর্বোচ্চ ৬৪টি।',
+  'A cash payment has no transaction id.': 'নগদ টাকায় কোনো ট্রানজেকশন আইডি থাকে না।',
+  'This transaction id is already on another receipt.': 'এই ট্রানজেকশন আইডি আরেকটি রসিদে আছে।',
+  'This cashier works at another branch.': 'এই ক্যাশিয়ার অন্য শাখায় কাজ করেন।',
+  'Choose a cashier.': 'একজন ক্যাশিয়ার বাছুন।',
   // Navbar and menu
   'Udvash Office Panel, go to the student list': 'উদ্ভাস অফিস প্যানেল, শিক্ষার্থী তালিকায় যান',
   'Udvash Office Panel': 'উদ্ভাস অফিস প্যানেল',
@@ -408,4 +468,16 @@ export const BN_PATTERNS: [RegExp, (m: RegExpExecArray) => string][] = [
       `মোবাইল ${m[1]} এই প্রোগ্রামে আগেই ব্যবহার করছে: ${m[2]}। ভর্তি করা হয়েছে; একই শিক্ষার্থী দুবার হলো কি না দেখে নিন।`,
   ],
   [/^Course "(.+)" is already in this program\.$/, (m) => `"${m[1]}" কোর্সটি এই প্রোগ্রামে আগেই আছে।`],
+  [
+    /^(\S+) transaction (\S+) is already on another receipt\.$/,
+    (m) => `${m[1]} ট্রানজেকশন ${m[2]} আরেকটি রসিদে আছে।`,
+  ],
+  [
+    /^This branch already has a cashier named "(.+)"\.$/,
+    (m) => `এই শাখায় "${m[1]}" নামে একজন ক্যাশিয়ার আগেই আছেন।`,
+  ],
+  [
+    /^(.+) is not a cashier at this branch\. Pick a cashier of the branch taking the money\.$/,
+    (m) => `${m[1]} এই শাখার ক্যাশিয়ার নন। যে শাখা টাকা নিচ্ছে তার ক্যাশিয়ার বাছুন।`,
+  ],
 ]

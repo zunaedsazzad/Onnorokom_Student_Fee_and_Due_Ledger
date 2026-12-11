@@ -54,6 +54,7 @@
 | Richer demo seed | Two weeks of Udvash/Unmesh history through the real handlers at past clock times | My first version counted planned students, not admitted ones (the test caught it). A seed run at 3 AM left today empty because events only fell between 09:00 and 18:00. And I mixed Bangla first names with English surnames | Counted real admissions; squeezed today's hours into the time already passed; kept each name in one script. Checked with `checks.sql` and the screens on a throwaway stack |
 | UI from the design handoff | Every screen restyled to the artboards: one stylesheet, light/dark theme, icons, receipt in words, print layouts, phone card list | Five tests failed on text the design adds (amount in words, total rows, "% collected"), and on phones the sidebar stretched to half the screen on short pages | Checked each failure was new design text and updated only those assertions; found the layout bug by measuring the page on a throwaway stack and fixed the flex wrap |
 | UI follow-ups and language switch | Top navbar, branch box top right, coloured Onnorokom receipt, English/বাংলা switch with ~300 translated strings, Bangla amount in words | A missed `button` link style made "Open student details" green on orange; the edit helper I used added duplicate imports in two files | The user spotted the button in a screenshot; typecheck caught the imports; a coverage test now fails if any UI string lacks a Bangla entry. Checked every flow in both languages on a throwaway stack |
+| P12 stretch features | Audit log interceptor, payment method and transaction id, branch cashiers, CSV exports, migrations, 21 new tests, demo seed with cashiers and mixed methods | Adding fields to the collection CSV broke one existing exact-match test; new request fields first changed the JSON body of a plain cash payment, which broke two UI tests | I kept the old body and idempotency fingerprint for a plain cash payment, appended CSV columns at the end, and checked each flow on a throwaway stack. The QR package was added only after the user approved it; day close is left as a design |
 
 ## Prompt log
 
@@ -116,3 +117,12 @@
     the language option Bangla and english in the navbar". Result: the navbar with panel name,
     theme and language switches; the branch box top right; the green-and-orange Onnorokom Edtech
     receipt; and a full Bangla interface (D-59).
+19. **12 Dec:** "implement P12". Built the stretch items in plan order: audit log (EX-10), payment
+    method with transaction id (EX-03), branch cashiers on payments, reversals and receipts
+    (EX-02), and CSV export of the student list and due report (EX-12). Then "Yes, add qrcode": the
+    receipt prints a QR code of its own page (EX-05). Day close (EX-06) is designed in DECISIONS
+    §12 but not built (D-60).
+20. **12 Dec:** "the invoice must be in one page. it wont cross the 1 page limit. make sure it".
+    The receipt was spilling its footer onto a second page. It now prints in a fixed one-page A5
+    box with a compact layout. I checked it by printing worst-case receipts to PDF and counting
+    pages with `pdfinfo` (D-58 Printing).

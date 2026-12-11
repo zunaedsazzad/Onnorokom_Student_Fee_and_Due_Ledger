@@ -10,13 +10,25 @@ export interface Payment {
   receivedAt: string
   recordedAt: string
   dueAfter: number
+  /** EX-03. Optional only because a replay cached before the upgrade lacks it; absent means Cash. */
+  method?: PaymentMethod
+  transactionId?: string | null
+  /** EX-02: who took the money, when the branch has a cashier list. */
+  cashierName?: string | null
 }
+
+/** How the money came in (EX-03). Every method but Cash needs the provider's transaction id. */
+export const PAYMENT_METHODS = ['Cash', 'bKash', 'Nagad', 'Rocket', 'Card', 'Bank'] as const
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 
 /** POST /students/{id}/payments body. `receivedAt` null means "now" on the server (FR-PY-04). */
 export interface RecordPaymentInput {
   amount: number
   receivedAt: string | null
   branchId: string
+  method?: PaymentMethod
+  transactionId?: string | null
+  cashierId?: string | null
 }
 
 /** 201 for a new payment, 200 with the same body for a replay (FR-PY-08). */
@@ -43,6 +55,9 @@ export interface Receipt {
   branchId: string
   branchName: string
   branchCode: string
+  method?: PaymentMethod
+  transactionId?: string | null
+  cashierName?: string | null
 }
 
 /** POST /payments/{id}/reversal body (FR-RV-01). */
@@ -50,6 +65,7 @@ export interface ReversePaymentInput {
   reason: string
   /** The branch in the top dropdown, kept for audit; the report counts the original branch. */
   branchId: string
+  cashierId?: string | null
 }
 
 export interface Reversal {
@@ -64,6 +80,7 @@ export interface Reversal {
   reversingBranchId: string
   reversingBranchName: string
   dueAfter: number
+  cashierName?: string | null
 }
 
 /** 201 for a new reversal, 200 with the same body for a replay. */

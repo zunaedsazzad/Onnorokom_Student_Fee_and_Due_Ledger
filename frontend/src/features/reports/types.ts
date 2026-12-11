@@ -1,3 +1,5 @@
+import type { PaymentMethod } from '@/features/payments/types'
+
 /** A payment taken on the report's day. No status on purpose: later reversals never edit a past day (FR-CL-05). */
 export interface CollectionPayment {
   paymentId: string
@@ -7,6 +9,10 @@ export interface CollectionPayment {
   registrationNo: string
   amount: number
   receivedAt: string
+  /** EX-02/03; optional so older test fixtures and cached data still type-check. */
+  method?: PaymentMethod
+  transactionId?: string | null
+  cashierName?: string | null
 }
 
 /** A reversal made on the report's day of a payment taken at this branch, on any day. */
@@ -22,6 +28,9 @@ export interface CollectionReversal {
   reversedAt: string
   paymentReceivedAt: string
   reversingBranchName: string
+  /** The original payment's method: the reversal comes off that method's total. */
+  method?: PaymentMethod
+  cashierName?: string | null
 }
 
 export interface CollectionSummary {
@@ -30,6 +39,16 @@ export interface CollectionSummary {
   reversalCount: number
   totalReversed: number
   netCash: number
+  /** EX-03: the day split by method, only methods with activity. */
+  byMethod?: CollectionMethodTotal[]
+}
+
+export interface CollectionMethodTotal {
+  method: PaymentMethod
+  paymentCount: number
+  collected: number
+  reversed: number
+  net: number
 }
 
 /** GET /branches/{id}/collections?date=YYYY-MM-DD (FR-CL-01..04). */

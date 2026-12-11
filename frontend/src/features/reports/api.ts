@@ -38,3 +38,11 @@ export function useDueReport(branchId: string, asOf: string | undefined) {
     placeholderData: keepPreviousData,
   })
 }
+
+/** The due report as a CSV download (EX-12). */
+export function dueReportCsvUrl(branchId: string, asOf: string | undefined): string {
+  const url = new URL(`${env.apiBaseUrl}/branches/${branchId}/due-report`)
+  if (asOf) url.searchParams.set('asOf', asOf)
+  url.searchParams.set('format', 'csv')
+  return url.toString()
+}

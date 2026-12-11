@@ -67,7 +67,7 @@ Requirement IDs (FR-, BR-, NFR-, EX-) refer to that document.
 | P9 | Delivery hardening, demo seed, UI audit | 12 Dec AM | M | ☑ |
 | P10 | Bonus: branch due report | 12 Dec AM | S | ☑ |
 | P11 | Bonus: load test on 2 instances + SQL checks | 12 Dec PM | M | ☑ |
-| P12 | Stretch EX features (time-boxed) | 12 Dec PM | — | ☐ |
+| P12 | Stretch EX features (time-boxed) | 12 Dec PM | — | ☑ EX-10, 03, 02, 12, 05; EX-06 in DECISIONS |
 | P13 | Final verification + submission | 12 Dec evening | S | ☐ |
 
 **Cut lines**

@@ -7,7 +7,7 @@ import { EmptyState, PanelTitle, ReportSkeleton } from '@/shared/ui/feedback'
 import { Icon } from '@/shared/ui/Icon'
 import { Money } from '@/shared/ui/Money'
 import { QueryState } from '@/shared/ui/QueryState'
-import { useDueReport } from '../api'
+import { dueReportCsvUrl, useDueReport } from '../api'
 import type { DueReport, DueReportRow } from '../types'
 import { useT } from '@/shared/i18n/lang'
 
@@ -67,6 +67,14 @@ export function DueReportView({ branchId }: { branchId: string }) {
             {t('Show current')}
           </Button>
         )}
+        <a
+          className="btn btn-secondary toolbar-end"
+          href={dueReportCsvUrl(branchId, asOf)}
+          download
+        >
+          <Icon name="download" />
+          {t('Download CSV')}
+        </a>
       </div>
       <QueryState query={report} loading={<ReportSkeleton label="Loading due report…" />}>
         {(data) => (

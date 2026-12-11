@@ -4,6 +4,7 @@ using FeeLedger.Application.Features.Branches;
 using FeeLedger.Application.Features.Payments;
 using FeeLedger.Application.Features.Programs;
 using FeeLedger.Application.Features.Students;
+using FeeLedger.Domain.Ledger;
 using FeeLedger.Domain.Time;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -93,6 +94,13 @@ public sealed class DemoSeeder(IServiceScopeFactory scopes, IAppDbContext db, Ti
 
     private static readonly string[] BanglaLastNames = ["হাসান", "রহমান", "ইসলাম", "চৌধুরী", "আহমেদ", "সরকার"];
 
+    private static readonly string[] CashierNames =
+    [
+        "Salma Akter", "Abir Hasan", "Nusrat Jahan", "Tanvir Ahmed", "Farzana Rahman", "Imran Hossain",
+        "Shirin Sultana", "Rakib Islam", "Mitu Begum", "Sohel Rana", "Jannatul Ferdous", "Arif Chowdhury",
+        "Ruma Khatun", "Kamrul Hasan", "Lipi Das", "Mahmud Karim",
+    ];
+
     private static readonly decimal[] Discounts = [0, 0, 0, 0, 5, 5, 10, 10, 10, 15, 15, 20, 25, 30, 12.5m, 40, 50];
 
     private static readonly string[] ReversalReasons =
@@ -165,6 +173,23 @@ public sealed class DemoSeeder(IServiceScopeFactory scopes, IAppDbContext db, Ti
         {
             branches.Add(await RunAsync<CreateBranchRequest, BranchResponse, CreateBranchHandler>(opening,
                 new(name, code), (h, r) => h.HandleAsync(r, ct), ct).ConfigureAwait(false));
+        }
+
+        // Two cashiers per branch (EX-02). Tender choices use their own Random, so the rest of the
+        // seed (students, amounts, reversals) is exactly what it was before P12.
+        var tenderRandom = new Random(12);
+        var cashiers = new List<List<CashierResponse>>();
+        for (var b = 0; b < branches.Count; b++)
+        {
+            var list = new List<CashierResponse>();
+            foreach (var name in CashierNames.Skip(b * 2 % CashierNames.Length).Take(2))
+            {
+                var branchId = branches[b].Id;
+                list.Add(await RunAsync<CreateCashierRequest, CashierResponse, CreateCashierHandler>(opening,
+                    new(name), (h, r) => h.HandleAsync(branchId, r, ct), ct).ConfigureAwait(false));
+            }
+
+            cashiers.Add(list);
         }
 
         var programs = new List<ProgramResponse>();
@@ -263,49 +288,50 @@ public sealed class DemoSeeder(IServiceScopeFactory scopes, IAppDbContext db, Ti
             switch (e.Kind)
             {
                 case Kind.Admit:
-                {
-                    var program = programs[s.Program];
-                    var admission = await RunAsync<AdmitStudentRequest, AdmissionResponse, AdmitStudentHandler>(e.At,
-                        new(s.Name, s.Mobile, program.Id, s.Courses.Select(c => program.Courses[c].Id).ToList(), s.Discount,
-                            branches[s.Branch].Id),
-                        (h, r) => h.HandleAsync(r, ct), ct).ConfigureAwait(false);
-                    s.Id = admission.Student.Id;
-                    s.Due = admission.Student.Due;
-                    admittedCount++;
-                    break;
-                }
-
-                case Kind.Pay when s.Id != Guid.Empty && s.Due > 0:
-                {
-                    var amount = e.PayAll ? s.Due : Math.Clamp(RoundTo500(s.Due * e.Share), Math.Min(500, s.Due), s.Due);
-                    var outcome = await RunAsync<RecordPaymentRequest, RecordPaymentOutcome, RecordPaymentHandler>(e.At,
-                        new(amount, e.ReceivedAt, branches[e.Branch].Id),
-                        (h, r) => h.HandleAsync(s.Id, $"demo-seed-payment-{paymentCount + 1}", r, ct), ct).ConfigureAwait(false);
-                    s.Due = outcome.Response.Due;
-                    paymentCount++;
-                    backdatedCount += e.ReceivedAt is null ? 0 : 1;
-
-                    // About one payment in fifteen is reversed 1 hour to 3 days later, half of them elsewhere.
-                    if (random.NextDouble() < 0.07)
                     {
-                        var reversingBranch = random.NextDouble() < 0.5 ? random.Next(BranchData.Length) : e.Branch;
-                        Schedule(new Event(e.At.AddHours(1 + random.Next(72)), Kind.Reverse, s, reversingBranch,
-                            PaymentId: outcome.Response.Payment.Id, Reason: ReversalReasons[random.Next(ReversalReasons.Length)]));
+                        var program = programs[s.Program];
+                        var admission = await RunAsync<AdmitStudentRequest, AdmissionResponse, AdmitStudentHandler>(e.At,
+                            new(s.Name, s.Mobile, program.Id, s.Courses.Select(c => program.Courses[c].Id).ToList(), s.Discount,
+                                branches[s.Branch].Id),
+                            (h, r) => h.HandleAsync(r, ct), ct).ConfigureAwait(false);
+                        s.Id = admission.Student.Id;
+                        s.Due = admission.Student.Due;
+                        admittedCount++;
+                        break;
                     }
 
-                    break;
-                }
+                case Kind.Pay when s.Id != Guid.Empty && s.Due > 0:
+                    {
+                        var amount = e.PayAll ? s.Due : Math.Clamp(RoundTo500(s.Due * e.Share), Math.Min(500, s.Due), s.Due);
+                        var outcome = await RunAsync<RecordPaymentRequest, RecordPaymentOutcome, RecordPaymentHandler>(e.At,
+                            Tender(amount, e.ReceivedAt, branches[e.Branch].Id, cashiers[e.Branch], tenderRandom, paymentCount),
+                            (h, r) => h.HandleAsync(s.Id, $"demo-seed-payment-{paymentCount + 1}", r, ct), ct).ConfigureAwait(false);
+                        s.Due = outcome.Response.Due;
+                        paymentCount++;
+                        backdatedCount += e.ReceivedAt is null ? 0 : 1;
+
+                        // About one payment in fifteen is reversed 1 hour to 3 days later, half of them elsewhere.
+                        if (random.NextDouble() < 0.07)
+                        {
+                            var reversingBranch = random.NextDouble() < 0.5 ? random.Next(BranchData.Length) : e.Branch;
+                            Schedule(new Event(e.At.AddHours(1 + random.Next(72)), Kind.Reverse, s, reversingBranch,
+                                PaymentId: outcome.Response.Payment.Id, Reason: ReversalReasons[random.Next(ReversalReasons.Length)]));
+                        }
+
+                        break;
+                    }
 
                 case Kind.Reverse:
-                {
-                    var outcome = await RunAsync<ReversePaymentRequest, ReversePaymentOutcome, ReversePaymentHandler>(e.At,
-                        new(e.Reason, branches[e.Branch].Id),
-                        (h, r) => h.HandleAsync(e.PaymentId, $"demo-seed-reversal-{reversalCount + 1}", r, ct), ct)
-                        .ConfigureAwait(false);
-                    s.Due = outcome.Response.Due;
-                    reversalCount++;
-                    break;
-                }
+                    {
+                        var outcome = await RunAsync<ReversePaymentRequest, ReversePaymentOutcome, ReversePaymentHandler>(e.At,
+                            new(e.Reason, branches[e.Branch].Id,
+                                cashiers[e.Branch][tenderRandom.Next(cashiers[e.Branch].Count)].Id),
+                            (h, r) => h.HandleAsync(e.PaymentId, $"demo-seed-reversal-{reversalCount + 1}", r, ct), ct)
+                            .ConfigureAwait(false);
+                        s.Due = outcome.Response.Due;
+                        reversalCount++;
+                        break;
+                    }
             }
         }
 
@@ -336,6 +362,23 @@ public sealed class DemoSeeder(IServiceScopeFactory scopes, IAppDbContext db, Ti
 
     private static int DayIndex(DateTimeOffset instant, DateOnly firstDay) =>
         DhakaTime.DateOf(instant).DayNumber - firstDay.DayNumber;
+
+    /// <summary>About three in four payments are cash; the rest are mobile, card or bank with an id.</summary>
+    private static RecordPaymentRequest Tender(long amount, DateTimeOffset? receivedAt, Guid branchId,
+        List<CashierResponse> cashiers, Random random, int index)
+    {
+        var cashier = cashiers[random.Next(cashiers.Count)].Id;
+        var roll = random.NextDouble();
+        if (roll < 0.75)
+        {
+            return new(amount, receivedAt, branchId, CashierId: cashier);
+        }
+
+        string[] others = [PaymentMethod.BKash, PaymentMethod.BKash, PaymentMethod.Nagad, PaymentMethod.Rocket,
+            PaymentMethod.Card, PaymentMethod.Bank];
+        var method = others[random.Next(others.Length)];
+        return new(amount, receivedAt, branchId, method, $"DM{index + 1:D5}{(char)('A' + random.Next(26))}", cashier);
+    }
 
     private static long RoundTo500(double amount) => (long)Math.Round(amount / 500) * 500;
 

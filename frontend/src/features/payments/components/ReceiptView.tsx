@@ -5,6 +5,7 @@ import { DateTime } from '@/shared/ui/DateTime'
 import { Icon } from '@/shared/ui/Icon'
 import { Money } from '@/shared/ui/Money'
 import type { Receipt } from '../types'
+import { ReceiptQr } from './ReceiptQr'
 import { useLang, useT } from '@/shared/i18n/lang'
 
 /**
@@ -95,6 +96,17 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
                   <dt className="rc-label">{t('Program')}</dt>
                   <dd className="rc-val">{receipt.programName}</dd>
                 </div>
+                {/* EX-03: how it was paid; the transaction id sits beside it for mobile, card or bank. */}
+                <div className={receipt.transactionId ? 'rc-left' : 'rc-wide'}>
+                  <dt className="rc-label">{t('Paid by')}</dt>
+                  <dd className="rc-val">{t(receipt.method ?? 'Cash')}</dd>
+                </div>
+                {receipt.transactionId && (
+                  <div>
+                    <dt className="rc-label">{t('Transaction id')}</dt>
+                    <dd className="rc-val mono">{receipt.transactionId}</dd>
+                  </div>
+                )}
                 <div className="rc-wide">
                   <dt className="rc-label">{t('Received')}</dt>
                   <dd className="rc-val">
@@ -111,12 +123,21 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
 
             <footer className="rc-foot">
               <div className="rc-foot-row">
-                <p>
-                  {t(
-                    'Computer-generated receipt. Check the receipt number before you leave the desk.',
-                  )}
-                </p>
-                <span className="rc-sign">{t('Received by:')} ____________________</span>
+                {/* EX-05: scan to open this receipt's live record. */}
+                <div className="rc-verify">
+                  <ReceiptQr paymentId={receipt.paymentId} receiptNo={receipt.receiptNo} />
+                  <p>
+                    {t(
+                      'Computer-generated receipt. Check the receipt number before you leave the desk.',
+                    )}{' '}
+                    {t('Scan the code to check it online.')}
+                  </p>
+                </div>
+                {/* EX-02: the named cashier replaces the blank line when the branch keeps a list. */}
+                <span className="rc-sign">
+                  {t('Received by:')}{' '}
+                  {receipt.cashierName ? <b>{receipt.cashierName}</b> : '____________________'}
+                </span>
               </div>
               <div className="rc-band">
                 <span>{t('Onnorokom Edtech')}</span>

@@ -1,3 +1,4 @@
+using FeeLedger.Domain.Branches;
 using FeeLedger.Domain.Common;
 using FeeLedger.Domain.Programs;
 using FeeLedger.Domain.Students;
@@ -42,6 +43,18 @@ public sealed class Payment : Entity
     /// <summary>The student's due right after this payment, so a replay or a receipt can show it.</summary>
     public long DueAfter { get; private set; }
 
+    /// <summary>One of <see cref="PaymentMethod.All"/>; <c>Cash</c> for every payment before EX-03.</summary>
+    public string Method { get; private set; } = PaymentMethod.Cash;
+
+    /// <summary>The bKash/Nagad/card/bank reference; null for cash.</summary>
+    public string? TransactionId { get; private set; }
+
+    /// <summary>Who took the money (EX-02), when the branch has a cashier list.</summary>
+    public Guid? CashierId { get; private set; }
+
+    /// <summary>The cashier's name as it was at the time, printed on the receipt.</summary>
+    public string? CashierName { get; private set; }
+
     public string IdempotencyKey { get; private set; } = null!;
 
     /// <summary>Identifies the request a key was first used with; a different request with the same key is refused.</summary>
@@ -60,9 +73,17 @@ public sealed class Payment : Entity
         DateTimeOffset? receivedAt,
         DateTimeOffset now,
         string idempotencyKey,
-        string requestFingerprint)
+        string requestFingerprint,
+        string method = PaymentMethod.Cash,
+        string? transactionId = null,
+        Cashier? cashier = null)
     {
         ArgumentNullException.ThrowIfNull(student);
+        PaymentMethod.EnsureValid(method, transactionId);
+        if (cashier is not null && cashier.BranchId != branchId)
+        {
+            throw new DomainException("The cashier works at another branch.");
+        }
 
         if (string.IsNullOrEmpty(idempotencyKey) || idempotencyKey.Length > IdempotencyKeyMaxLength)
         {
@@ -93,6 +114,10 @@ public sealed class Payment : Entity
             ReceivedAt = received,
             RecordedAt = recordedAt,
             DueAfter = student.Due,
+            Method = method,
+            TransactionId = transactionId,
+            CashierId = cashier?.Id,
+            CashierName = cashier?.Name,
             IdempotencyKey = idempotencyKey,
             RequestFingerprint = requestFingerprint,
         };

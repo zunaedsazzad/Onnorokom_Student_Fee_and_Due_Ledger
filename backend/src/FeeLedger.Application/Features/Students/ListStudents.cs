@@ -15,7 +15,8 @@ public sealed record ListStudentsQuery(
     bool? HasDue = null,
     int? Page = null,
     int? Size = null,
-    string? Sort = null);
+    string? Sort = null,
+    string? Format = null);
 
 /// <summary>One row of the student list (FR-SL-01).</summary>
 public sealed record StudentListItem(
@@ -52,6 +53,8 @@ public sealed class ListStudentsQueryValidator : AbstractValidator<ListStudentsQ
         RuleFor(x => x.Sort)
             .Must(sort => sort is null || StudentSort.Allowed.Contains(sort, StringComparer.Ordinal))
             .WithMessage($"Sort must be one of: {string.Join(", ", StudentSort.Allowed)}.");
+        RuleFor(x => x.Format)
+            .Must(f => f is null or "" or "json" or "csv").WithMessage("Format must be json or csv.");
     }
 }
 
@@ -67,7 +70,17 @@ public sealed class ListStudentsQueryValidator : AbstractValidator<ListStudentsQ
 /// </summary>
 public sealed class ListStudentsHandler(IAppDbContext db) : IHandler
 {
-    public Task<PagedResult<StudentListItem>> HandleAsync(ListStudentsQuery query, CancellationToken ct)
+    /// <summary>A CSV export is the whole filtered list, up to this many rows (one branch's year is ≤ 99,999).</summary>
+    public const int MaxExportRows = 100_000;
+
+    public Task<PagedResult<StudentListItem>> HandleAsync(ListStudentsQuery query, CancellationToken ct) =>
+        Rows(query).ToPagedResultAsync(new PageRequest(query.Page, query.Size), ct);
+
+    /// <summary>Every row the filters match, in the list's order, for the CSV export (EX-12).</summary>
+    public Task<List<StudentListItem>> ExportAsync(ListStudentsQuery query, CancellationToken ct) =>
+        Rows(query).Take(MaxExportRows).ToListAsync(ct);
+
+    private IQueryable<StudentListItem> Rows(ListStudentsQuery query)
     {
         ArgumentNullException.ThrowIfNull(query);
         var students = db.Students.AsNoTracking();
@@ -99,14 +112,12 @@ public sealed class ListStudentsHandler(IAppDbContext db) : IHandler
             _ => students.OrderBy(s => s.Name).ThenBy(s => s.Id),
         };
 
-        var rows =
+        return
             from s in students
             join p in db.Programs on s.ProgramId equals p.Id
             join b in db.Branches on s.AdmissionBranchId equals b.Id
             select new StudentListItem(s.Id, s.RegistrationNo, s.Name, s.Mobile, s.ProgramId, p.Name,
                 s.AdmissionBranchId, b.Name, s.TotalPayable, s.PaidAmount, s.Due, s.AdmittedAt);
-
-        return rows.ToPagedResultAsync(new PageRequest(query.Page, query.Size), ct);
     }
 
     private static IQueryable<Domain.Students.Student> ApplySearch(IQueryable<Domain.Students.Student> students, string? q)

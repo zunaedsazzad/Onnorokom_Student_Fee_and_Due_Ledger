@@ -27,5 +27,22 @@ internal sealed class BranchEndpoints : IEndpointModule
                 TypedResults.Ok(await handler.HandleAsync(id, ct)))
             .WithName("GetBranch")
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        // The branch's cashier list (EX-02): who can be named on a payment or reversal.
+        branches.MapGet("/{id:guid}/cashiers", async (Guid id, ListCashiersHandler handler, CancellationToken ct) =>
+                TypedResults.Ok(await handler.HandleAsync(id, ct)))
+            .WithName("ListCashiers")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        branches.MapPost("/{id:guid}/cashiers",
+                async (Guid id, CreateCashierRequest request, CreateCashierHandler handler, CancellationToken ct) =>
+                {
+                    var cashier = await handler.HandleAsync(id, request, ct);
+                    return TypedResults.Created($"/branches/{id}/cashiers", cashier);
+                })
+            .WithName("CreateCashier")
+            .WithValidation<CreateCashierRequest>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 }

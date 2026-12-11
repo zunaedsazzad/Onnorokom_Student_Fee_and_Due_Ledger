@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FeeLedger.Application.Features.Payments;
 
 /// <summary><c>POST /payments/{id}/reversal</c> body. <see cref="BranchId"/> is the branch in the top dropdown.</summary>
-public sealed record ReversePaymentRequest(string? Reason, Guid? BranchId);
+public sealed record ReversePaymentRequest(string? Reason, Guid? BranchId, Guid? CashierId = null);
 
 public sealed class ReversePaymentRequestValidator : AbstractValidator<ReversePaymentRequest>
 {
@@ -24,6 +24,10 @@ public sealed class ReversePaymentRequestValidator : AbstractValidator<ReversePa
 
         RuleFor(x => x.BranchId)
             .Must(id => id is not null && id != Guid.Empty).WithMessage("Choose a branch first.");
+
+        RuleFor(x => x.CashierId)
+            .Must(id => id != Guid.Empty).WithMessage("Choose a cashier.")
+            .When(x => x.CashierId is not null);
     }
 }
 
@@ -39,7 +43,8 @@ public sealed record ReversalResponse(
     Guid PaymentBranchId,
     Guid ReversingBranchId,
     string ReversingBranchName,
-    long DueAfter);
+    long DueAfter,
+    string? CashierName);
 
 /// <summary><c>POST /payments/{id}/reversal</c> result: the reversal and the due right after it.</summary>
 public sealed record ReversePaymentResponse(ReversalResponse Reversal, long Due)
@@ -49,7 +54,7 @@ public sealed record ReversePaymentResponse(ReversalResponse Reversal, long Due)
         ArgumentNullException.ThrowIfNull(reversal);
         return new(new ReversalResponse(reversal.Id, reversal.PaymentId, reversal.StudentId, receiptNo, reversal.Amount,
             reversal.Reason, reversal.ReversedAt, reversal.PaymentBranchId, reversal.ReversingBranchId,
-            reversingBranchName, reversal.DueAfter), reversal.DueAfter);
+            reversingBranchName, reversal.DueAfter, reversal.CashierName), reversal.DueAfter);
     }
 }
 
@@ -83,7 +88,10 @@ public sealed class ReversePaymentHandler(
 
         var reason = Reversal.NormalizeReason(request.Reason);
         var branchId = request.BranchId!.Value;
-        var fingerprint = IdempotencyKey.Fingerprint(paymentId, reason, branchId);
+        // Without a cashier the hash is exactly the one from before EX-02.
+        var fingerprint = request.CashierId is { } cashierId
+            ? IdempotencyKey.Fingerprint(paymentId, reason, branchId, cashierId)
+            : IdempotencyKey.Fingerprint(paymentId, reason, branchId);
         var cacheKey = CacheKeys.Idempotency(CacheScope, idempotencyKey);
 
         var cached = await cache.GetAsync<StoredReversalResponse>(cacheKey, ct).ConfigureAwait(false);
@@ -96,7 +104,7 @@ public sealed class ReversePaymentHandler(
         try
         {
             outcome = await transactions.ExecuteAsync(
-                innerCt => ReverseAsync(paymentId, idempotencyKey, fingerprint, reason, branchId, innerCt),
+                innerCt => ReverseAsync(paymentId, idempotencyKey, fingerprint, reason, branchId, request.CashierId, innerCt),
                 ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not AppException && !ct.IsCancellationRequested)
@@ -118,7 +126,7 @@ public sealed class ReversePaymentHandler(
     }
 
     private async Task<ReversePaymentOutcome> ReverseAsync(Guid paymentId, string idempotencyKey, string fingerprint,
-        string reason, Guid branchId, CancellationToken ct)
+        string reason, Guid branchId, Guid? cashierId, CancellationToken ct)
     {
         var studentId = await db.Payments.AsNoTracking()
             .Where(p => p.Id == paymentId)
@@ -150,8 +158,10 @@ public sealed class ReversePaymentHandler(
             .FirstOrDefaultAsync(ct).ConfigureAwait(false)
             ?? throw BranchErrors.NotFound(branchId);
 
+        var cashier = await CashierErrors.ForBranchAsync(db, cashierId, branchId, ct).ConfigureAwait(false);
         var student = await db.Students.FirstAsync(s => s.Id == studentId, ct).ConfigureAwait(false);
-        var reversal = Reversal.Record(payment, student, branchId, reason, clock.GetUtcNow(), idempotencyKey, fingerprint);
+        var reversal = Reversal.Record(payment, student, branchId, reason, clock.GetUtcNow(), idempotencyKey, fingerprint,
+            cashier);
         db.Reversals.Add(reversal);
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
 

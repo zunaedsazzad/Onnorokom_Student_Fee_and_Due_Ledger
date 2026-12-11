@@ -2,6 +2,7 @@ using FeeLedger.Application.Common;
 using FeeLedger.Application.Common.Abstractions;
 using FeeLedger.Application.Features.Branches;
 using FeeLedger.Domain.Branches;
+using FeeLedger.Domain.Ledger;
 using FeeLedger.Domain.Time;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +16,10 @@ public sealed record CollectionPaymentRow(
     string StudentName,
     string RegistrationNo,
     long Amount,
-    DateTimeOffset ReceivedAt);
+    DateTimeOffset ReceivedAt,
+    string Method,
+    string? TransactionId,
+    string? CashierName);
 
 /// <summary>A reversal made on the report's day of a payment taken at this branch (any day).</summary>
 public sealed record CollectionReversalRow(
@@ -29,14 +33,27 @@ public sealed record CollectionReversalRow(
     string Reason,
     DateTimeOffset ReversedAt,
     DateTimeOffset PaymentReceivedAt,
-    string ReversingBranchName);
+    string ReversingBranchName,
+    string Method,
+    string? CashierName);
 
+/// <summary>
+/// One payment method's share of the day (EX-03): what came in, what was reversed (by the original
+/// payment's method) and the net. Only methods with activity are listed, Cash first.
+/// </summary>
+public sealed record CollectionMethodTotal(string Method, int PaymentCount, long Collected, long Reversed, long Net);
+
+/// <summary>
+/// The day's totals. <see cref="NetCash"/> keeps its original meaning (net of every method) for
+/// clients written before EX-03; <see cref="ByMethod"/> splits it.
+/// </summary>
 public sealed record CollectionSummary(
     int PaymentCount,
     long GrossCollected,
     int ReversalCount,
     long TotalReversed,
-    long NetCash);
+    long NetCash,
+    IReadOnlyList<CollectionMethodTotal> ByMethod);
 
 /// <summary><c>GET /branches/{id}/collections?date=</c> (FR-CL-01..04).</summary>
 public sealed record CollectionReportResponse(
@@ -76,7 +93,7 @@ public sealed class GetCollectionReportHandler(IAppDbContext db, TimeProvider cl
                 where p.BranchId == branchId && p.ReceivedAt >= start && p.ReceivedAt < end
                 orderby p.ReceivedAt, p.Serial
                 select new CollectionPaymentRow(p.Id, p.ReceiptNo, s.Id, s.Name, s.RegistrationNo, p.Amount,
-                    p.ReceivedAt))
+                    p.ReceivedAt, p.Method, p.TransactionId, p.CashierName))
             .ToListAsync(ct).ConfigureAwait(false);
 
         var reversals = await (
@@ -87,18 +104,31 @@ public sealed class GetCollectionReportHandler(IAppDbContext db, TimeProvider cl
                 where r.PaymentBranchId == branchId && r.ReversedAt >= start && r.ReversedAt < end
                 orderby r.ReversedAt, r.Id
                 select new CollectionReversalRow(r.Id, p.Id, p.ReceiptNo, s.Id, s.Name, s.RegistrationNo, r.Amount,
-                    r.Reason, r.ReversedAt, p.ReceivedAt, b.Name))
+                    r.Reason, r.ReversedAt, p.ReceivedAt, b.Name, p.Method, r.CashierName))
             .ToListAsync(ct).ConfigureAwait(false);
 
         // One day at one branch is at most a few hundred rows, already loaded: summing them here
         // gives the same totals as SQL without two more round trips.
         var gross = payments.Sum(p => p.Amount);
         var reversed = reversals.Sum(r => r.Amount);
-        var summary = new CollectionSummary(payments.Count, gross, reversals.Count, reversed, gross - reversed);
+        var summary = new CollectionSummary(payments.Count, gross, reversals.Count, reversed, gross - reversed,
+            ByMethod(payments, reversals));
 
         return new CollectionReportResponse(branchId, branch.Name, BranchCode.Format(branch.Code), day, summary,
             payments, reversals);
     }
+
+    private static List<CollectionMethodTotal> ByMethod(List<CollectionPaymentRow> payments,
+        List<CollectionReversalRow> reversals) =>
+        [.. PaymentMethod.All
+            .Select(m =>
+            {
+                var taken = payments.Where(p => p.Method == m).ToList();
+                var collected = taken.Sum(p => p.Amount);
+                var back = reversals.Where(r => r.Method == m).Sum(r => r.Amount);
+                return new CollectionMethodTotal(m, taken.Count, collected, back, collected - back);
+            })
+            .Where(t => t.PaymentCount > 0 || t.Reversed > 0)];
 
     /// <summary>Strict <c>YYYY-MM-DD</c>; no date means today in Dhaka (FR-CL-06).</summary>
     public static DateOnly ParseDate(string? date, TimeProvider clock) =>

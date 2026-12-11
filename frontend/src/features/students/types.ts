@@ -1,3 +1,4 @@
+import type { PaymentMethod } from '@/features/payments/types'
 export interface StudentCourse {
   courseId: string
   /** Course name as it was at admission. */
@@ -92,6 +93,9 @@ export interface LedgerPayment {
   branchName: string
   status: 'Active' | 'Reversed'
   dueAfter: number
+  method?: PaymentMethod
+  transactionId?: string | null
+  cashierName?: string | null
 }
 
 export interface LedgerReversal {
@@ -105,6 +109,7 @@ export interface LedgerReversal {
   reversingBranchId: string
   reversingBranchName: string
   dueAfter: number
+  cashierName?: string | null
 }
 
 /** GET /students/{id}: snapshot, balance, payments and reversals (FR-SD-01..03). */

@@ -59,7 +59,10 @@ public sealed record LedgerPaymentResponse(
     Guid BranchId,
     string BranchName,
     string Status,
-    long DueAfter);
+    long DueAfter,
+    string Method,
+    string? TransactionId,
+    string? CashierName);
 
 /// <summary>One reversal on the student's ledger (FR-SD-03).</summary>
 public sealed record LedgerReversalResponse(
@@ -71,7 +74,8 @@ public sealed record LedgerReversalResponse(
     DateTimeOffset ReversedAt,
     Guid ReversingBranchId,
     string ReversingBranchName,
-    long DueAfter);
+    long DueAfter,
+    string? CashierName);
 
 /// <summary>
 /// <c>GET /students/{id}</c>: the fee snapshot and balance, every payment (newest first) and every

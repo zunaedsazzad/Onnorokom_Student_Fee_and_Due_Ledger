@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { BranchSelector } from '@/features/branches/BranchSelector'
+import { CashierSelector } from '@/features/branches/CashierSelector'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { Icon, type IconName } from '@/shared/ui/Icon'
 import { useLang, useT, type Lang } from '@/shared/i18n/lang'
@@ -21,7 +22,13 @@ const NAV: { group: string; items: { to: string; label: string; icon: IconName }
       { to: '/due-report', label: 'Due report', icon: 'chart' },
     ],
   },
-  { group: 'Admin', items: [{ to: '/setup', label: 'Setup', icon: 'sliders' }] },
+  {
+    group: 'Admin',
+    items: [
+      { to: '/setup', label: 'Setup', icon: 'sliders' },
+      { to: '/audit-log', label: 'Audit log', icon: 'clock' },
+    ],
+  },
 ]
 
 /**
@@ -81,6 +88,7 @@ export function AppLayout() {
         </div>
         <main className="main">
           <div className="branch-bar">
+            <CashierSelector />
             <BranchSelector />
           </div>
           <div className="main-inner">

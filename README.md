@@ -19,7 +19,7 @@ money receipts, payment reversals, and a daily collection report that never chan
 | Backend | C# / .NET 10 (ASP.NET Core minimal APIs), EF Core + Npgsql, FluentValidation, Serilog |
 | Database | PostgreSQL 17, the source of truth for money and receipt serials |
 | Cache | Redis 7: reference-data cache and idempotency fast path. The app stays correct without it |
-| Frontend | React 19 + TypeScript, Vite, React Router, TanStack Query, react-hook-form + zod; one plain CSS file from the design handoff in `designs/` (light and dark themes, fonts from Google Fonts); English and বাংলা interface (D-59) |
+| Frontend | React 19 + TypeScript, Vite, React Router, TanStack Query, react-hook-form + zod; one plain CSS file from the design handoff in `designs/` (light and dark themes, fonts from Google Fonts); English and বাংলা interface (D-59); `qrcode` for the receipt QR code |
 | Tests | xUnit + Testcontainers (real PostgreSQL and Redis) + Respawn; Vitest + Testing Library + MSW |
 
 ## Repository layout
@@ -184,12 +184,14 @@ The full contract with request and response shapes is the OpenAPI document at `/
 | `POST /branches`, `GET /branches`, `GET /branches/{id}` | Create and list branches |
 | `POST /programs`, `GET /programs`, `GET /programs/{id}` | Create a program with its courses; list them |
 | `PATCH /courses/{id}`, `GET /courses/{id}/fee-history` | Change a course fee (new admissions only); its history |
-| `POST /students`, `GET /students`, `GET /students/{id}` | Admit; search, filter and page; the full ledger |
-| `POST /students/{id}/payments` | Take a payment (needs `Idempotency-Key`) |
+| `POST /students`, `GET /students`, `GET /students/{id}` | Admit; search, filter and page (`&format=csv` exports every match); the full ledger |
+| `POST /students/{id}/payments` | Take a payment (needs `Idempotency-Key`); optional `method`, `transactionId`, `cashierId` |
 | `POST /payments/{id}/reversal` | Reverse a payment once (needs `Idempotency-Key`) |
 | `GET /payments/{id}` | Receipt data |
-| `GET /branches/{id}/collections?date=` | Daily collection report; `&format=csv` downloads it |
-| `GET /branches/{id}/due-report?asOf=` | What the branch's students owe, by program; `asOf` optional |
+| `GET /branches/{id}/collections?date=` | Daily collection report, split by payment method; `&format=csv` downloads it |
+| `GET /branches/{id}/due-report?asOf=` | What the branch's students owe, by program; `asOf` optional; `&format=csv` downloads it |
+| `GET /branches/{id}/cashiers`, `POST /branches/{id}/cashiers` | The branch's cashier list (named on payments, reversals and receipts) |
+| `GET /audit-log?entityType=&entityId=&page=` | Read-only audit log of every insert and update, with old and new values |
 | `GET /health`, `GET /health/live` | PostgreSQL and Redis health; process only |
 
 Request bodies are limited to 64 KB (413 `REQUEST_TOO_LARGE`). Every response carries

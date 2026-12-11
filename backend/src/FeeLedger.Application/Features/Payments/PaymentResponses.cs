@@ -13,13 +13,17 @@ public sealed record PaymentResponse(
     long Amount,
     DateTimeOffset ReceivedAt,
     DateTimeOffset RecordedAt,
-    long DueAfter)
+    long DueAfter,
+    string Method,
+    string? TransactionId,
+    string? CashierName)
 {
     public static PaymentResponse From(Payment payment, string branchName)
     {
         ArgumentNullException.ThrowIfNull(payment);
         return new(payment.Id, payment.StudentId, payment.BranchId, branchName, payment.ReceiptNo, payment.Amount,
-            payment.ReceivedAt, payment.RecordedAt, payment.DueAfter);
+            payment.ReceivedAt, payment.RecordedAt, payment.DueAfter, payment.Method, payment.TransactionId,
+            payment.CashierName);
     }
 }
 
@@ -61,7 +65,10 @@ public sealed record ReceiptResponse(
     string ProgramName,
     Guid BranchId,
     string BranchName,
-    string BranchCode);
+    string BranchCode,
+    string Method,
+    string? TransactionId,
+    string? CashierName);
 
 public static class PaymentErrors
 {
@@ -84,6 +91,10 @@ public static class PaymentErrors
     public static BadRequestException ReceivedInFuture(DateTimeOffset now) =>
         new($"Received time cannot be later than now ({DhakaText(now)} Dhaka time).", ErrorCodes.ReceivedAtInFuture,
             Field("receivedAt", "Received time cannot be in the future."));
+
+    public static ConflictException TransactionIdUsed(string method, string transactionId) =>
+        ConflictException.ForField("transactionId",
+            $"{method} transaction {transactionId} is already on another receipt.", ErrorCodes.TransactionIdUsed);
 
     public static BusinessRuleException ReceivedTooLongAgo(DateOnly earliest) =>
         new($"Received time can be at most one day back: on or after {earliest.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)} 00:00 Dhaka time. " +

@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { http } from '@/shared/api/httpClient'
+import { env } from '@/config/env'
 import type {
   Admission,
   AdmitStudentInput,
@@ -32,4 +33,15 @@ export function useStudentLedger(id: string) {
     queryKey: studentKeys.detail(id),
     queryFn: ({ signal }) => http.get<StudentLedger>(`/students/${id}`, undefined, signal),
   })
+}
+
+/** The whole filtered list (not one page) as a CSV download (EX-12). */
+export function studentListCsvUrl(query: StudentListQuery): string {
+  const url = new URL(`${env.apiBaseUrl}/students`)
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '' && key !== 'page')
+      url.searchParams.set(key, String(value))
+  }
+  url.searchParams.set('format', 'csv')
+  return url.toString()
 }

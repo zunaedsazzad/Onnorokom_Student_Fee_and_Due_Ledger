@@ -16,8 +16,16 @@ namespace FeeLedger.Application.Features.Payments;
 /// <c>POST /students/{id}/payments</c> body. <see cref="Amount"/> is a <c>decimal</c> so 1500.50
 /// gets a field error instead of a silent rounding; <see cref="ReceivedAt"/> must carry an offset
 /// and defaults to the server time; <see cref="BranchId"/> is the branch in the top dropdown.
+/// <see cref="Method"/> (default Cash) and <see cref="TransactionId"/> are EX-03; <see cref="CashierId"/>
+/// is EX-02. All three are optional, so a client written for the original contract still works.
 /// </summary>
-public sealed record RecordPaymentRequest(decimal? Amount, DateTimeOffset? ReceivedAt, Guid? BranchId);
+public sealed record RecordPaymentRequest(
+    decimal? Amount,
+    DateTimeOffset? ReceivedAt,
+    Guid? BranchId,
+    string? Method = null,
+    string? TransactionId = null,
+    Guid? CashierId = null);
 
 public sealed class RecordPaymentRequestValidator : AbstractValidator<RecordPaymentRequest>
 {
@@ -33,6 +41,25 @@ public sealed class RecordPaymentRequestValidator : AbstractValidator<RecordPaym
 
         RuleFor(x => x.BranchId)
             .Must(id => id is not null && id != Guid.Empty).WithMessage("Choose a branch first.");
+
+        RuleFor(x => x.Method)
+            .Must(m => PaymentMethod.Parse(m) is not null)
+            .WithMessage($"Payment method must be one of {string.Join(", ", PaymentMethod.All)}.");
+
+        RuleFor(x => x.TransactionId)
+            .Must(id => PaymentMethod.NormalizeTransactionId(id) is null)
+            .When(x => PaymentMethod.Parse(x.Method) == PaymentMethod.Cash)
+            .WithMessage("A cash payment has no transaction id.");
+        RuleFor(x => x.TransactionId)
+            .Must(id => PaymentMethod.NormalizeTransactionId(id) is not null)
+            .WithMessage("Transaction id is required for this payment method.")
+            .Must(id => PaymentMethod.NormalizeTransactionId(id) is not { } n || PaymentMethod.IsValidTransactionId(n))
+            .WithMessage($"Transaction id can have letters, digits and - _ / . only, at most {PaymentMethod.TransactionIdMaxLength}.")
+            .When(x => PaymentMethod.Parse(x.Method) is { } m && m != PaymentMethod.Cash);
+
+        RuleFor(x => x.CashierId)
+            .Must(id => id != Guid.Empty).WithMessage("Choose a cashier.")
+            .When(x => x.CashierId is not null);
     }
 }
 
@@ -71,7 +98,13 @@ public sealed class RecordPaymentHandler(
 
         var amount = (long)request.Amount!.Value;
         var branchId = request.BranchId!.Value;
-        var fingerprint = IdempotencyKey.Fingerprint(studentId, amount, request.ReceivedAt, branchId);
+        var tender = new Tender(PaymentMethod.Parse(request.Method) ?? PaymentMethod.Cash,
+            PaymentMethod.NormalizeTransactionId(request.TransactionId), request.CashierId);
+        // A plain cash payment with no cashier hashes exactly as before EX-02/03, so keys stay compatible.
+        var fingerprint = tender.IsPlainCash
+            ? IdempotencyKey.Fingerprint(studentId, amount, request.ReceivedAt, branchId)
+            : IdempotencyKey.Fingerprint(studentId, amount, request.ReceivedAt, branchId, tender.Method,
+                tender.TransactionId, tender.CashierId);
         var cacheKey = CacheKeys.Idempotency(CacheScope, idempotencyKey);
 
         var cached = await cache.GetAsync<StoredPaymentResponse>(cacheKey, ct).ConfigureAwait(false);
@@ -84,7 +117,8 @@ public sealed class RecordPaymentHandler(
         try
         {
             outcome = await transactions.ExecuteAsync(
-                innerCt => RecordAsync(studentId, idempotencyKey, fingerprint, amount, request.ReceivedAt, branchId, innerCt),
+                innerCt => RecordAsync(studentId, idempotencyKey, fingerprint, amount, request.ReceivedAt, branchId, tender,
+                    innerCt),
                 ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not AppException && !ct.IsCancellationRequested)
@@ -105,7 +139,7 @@ public sealed class RecordPaymentHandler(
     }
 
     private async Task<RecordPaymentOutcome> RecordAsync(Guid studentId, string idempotencyKey, string fingerprint,
-        long amount, DateTimeOffset? receivedAt, Guid branchId, CancellationToken ct)
+        long amount, DateTimeOffset? receivedAt, Guid branchId, Tender tender, CancellationToken ct)
     {
         if (!await locks.LockStudentAsync(studentId, ct).ConfigureAwait(false))
         {
@@ -127,6 +161,13 @@ public sealed class RecordPaymentHandler(
             .FirstOrDefaultAsync(ct).ConfigureAwait(false)
             ?? throw BranchErrors.NotFound(branchId);
 
+        var cashier = await CashierErrors.ForBranchAsync(db, tender.CashierId, branchId, ct).ConfigureAwait(false);
+        if (tender.TransactionId is { } transactionId && await db.Payments.AnyAsync(
+                p => p.Method == tender.Method && p.TransactionId == transactionId, ct).ConfigureAwait(false))
+        {
+            throw PaymentErrors.TransactionIdUsed(tender.Method, transactionId);
+        }
+
         // Read after the lock: this is the latest committed balance, and nobody can change it until we commit.
         var student = await db.Students.FirstAsync(s => s.Id == studentId, ct).ConfigureAwait(false);
         if (amount > student.Due)
@@ -138,7 +179,7 @@ public sealed class RecordPaymentHandler(
             ?? throw BranchErrors.NotFound(branchId);
 
         var payment = Payment.Record(student, branchId, branch.Code, serial, amount, receivedAt, now,
-            idempotencyKey, fingerprint);
+            idempotencyKey, fingerprint, tender.Method, tender.TransactionId, cashier);
         db.Payments.Add(payment);
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
@@ -184,4 +225,10 @@ public sealed class RecordPaymentHandler(
             : new StoredPaymentResponse(row.Payment.RequestFingerprint,
                 RecordPaymentResponse.From(row.Payment, row.BranchName));
     }
+}
+
+/// <summary>How the money came in and who took it (EX-02/03), already normalised.</summary>
+internal sealed record Tender(string Method, string? TransactionId, Guid? CashierId)
+{
+    public bool IsPlainCash => Method == PaymentMethod.Cash && TransactionId is null && CashierId is null;
 }

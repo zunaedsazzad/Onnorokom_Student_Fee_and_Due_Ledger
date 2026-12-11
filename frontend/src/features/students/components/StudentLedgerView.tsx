@@ -19,7 +19,7 @@ const basePaymentColumns: Column<LedgerPayment>[] = [
   {
     key: 'receipt',
     header: 'Receipt',
-    width: '18%',
+    width: '16%',
     render: (p) => (
       <Link
         className="mono receipt-link"
@@ -42,12 +42,34 @@ const basePaymentColumns: Column<LedgerPayment>[] = [
     ),
   },
   {
+    // EX-03: method, with the provider's transaction id under it.
+    key: 'method',
+    header: 'Paid by',
+    width: '14%',
+    render: (p) => (
+      <>
+        {translate(p.method ?? 'Cash', getLang())}
+        {p.transactionId && <div className="cell-sub mono">{p.transactionId}</div>}
+      </>
+    ),
+  },
+  {
     key: 'receivedAt',
     header: 'Received',
-    width: '22%',
+    width: '18%',
     render: (p) => <DateTime value={p.receivedAt} />,
   },
-  { key: 'branch', header: 'Branch', width: '14%', render: (p) => p.branchName },
+  {
+    key: 'branch',
+    header: 'Branch',
+    width: '14%',
+    render: (p) => (
+      <>
+        {p.branchName}
+        {p.cashierName && <div className="cell-sub">{p.cashierName}</div>}
+      </>
+    ),
+  },
   {
     key: 'status',
     header: 'Status',
@@ -92,7 +114,17 @@ const reversalColumns: Column<LedgerReversal>[] = [
     width: '22%',
     render: (r) => <DateTime value={r.reversedAt} />,
   },
-  { key: 'branch', header: 'Reversing branch', width: '18%', render: (r) => r.reversingBranchName },
+  {
+    key: 'branch',
+    header: 'Reversing branch',
+    width: '18%',
+    render: (r) => (
+      <>
+        {r.reversingBranchName}
+        {r.cashierName && <div className="cell-sub">{r.cashierName}</div>}
+      </>
+    ),
+  },
 ]
 
 /** The student's ledger: summary, fee snapshot, payments and reversals (FR-SD-01..03). */

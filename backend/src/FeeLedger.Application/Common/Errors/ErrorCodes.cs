@@ -23,6 +23,7 @@ public static class ErrorCodes
     public const string CourseNotFound = "COURSE_NOT_FOUND";
     public const string StudentNotFound = "STUDENT_NOT_FOUND";
     public const string PaymentNotFound = "PAYMENT_NOT_FOUND";
+    public const string CashierNotFound = "CASHIER_NOT_FOUND";
 
     // 409
     public const string Conflict = "CONFLICT";
@@ -31,12 +32,15 @@ public static class ErrorCodes
     public const string BranchCodeTaken = "BRANCH_CODE_TAKEN";
     public const string ProgramNameTaken = "PROGRAM_NAME_TAKEN";
     public const string PaymentAlreadyReversed = "PAYMENT_ALREADY_REVERSED";
+    public const string TransactionIdUsed = "TRANSACTION_ID_USED";
+    public const string CashierNameTaken = "CASHIER_NAME_TAKEN";
 
     // 422
     public const string BusinessRuleViolated = "BUSINESS_RULE_VIOLATED";
     public const string ReferenceNotFound = "REFERENCE_NOT_FOUND";
     public const string CourseNotInProgram = "COURSE_NOT_IN_PROGRAM";
     public const string AmountExceedsDue = "AMOUNT_EXCEEDS_DUE";
+    public const string CashierNotAtBranch = "CASHIER_NOT_AT_BRANCH";
     public const string ReceivedAtTooOld = "RECEIVED_AT_TOO_OLD";
     public const string IdempotencyKeyReused = "IDEMPOTENCY_KEY_REUSED";
     public const string ReceiptSeriesExhausted = "RECEIPT_SERIES_EXHAUSTED";

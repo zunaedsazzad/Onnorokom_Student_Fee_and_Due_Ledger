@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { Link, useLocation } from 'react-router'
 import { useBranches } from '@/features/branches/api'
+import { useDeskCashier } from '@/features/branches/deskCashier'
 import { reportKeys } from '@/features/reports/api'
 import { studentKeys } from '@/features/students/api'
 import { useApiMutation } from '@/shared/hooks/useApiMutation'
@@ -20,10 +21,10 @@ import {
   type PaymentForm as FormValues,
   type PaymentValues,
 } from '../schema'
-import type { RecordPaymentResult } from '../types'
+import { PAYMENT_METHODS, type RecordPaymentResult } from '../types'
 import { useT } from '@/shared/i18n/lang'
 
-const FIELDS = ['amount', 'receivedAt'] as const
+const FIELDS = ['amount', 'receivedAt', 'transactionId'] as const
 
 interface Props {
   studentId: string
@@ -42,7 +43,7 @@ export function PaymentForm({ studentId, due, totalPayable, branchId }: Props) {
   const schema = useMemo(() => paymentSchema(due), [due])
   const form = useForm<FormValues, unknown, PaymentValues>({
     resolver: zodResolver(schema),
-    defaultValues: { amount: '', receivedAt: '' },
+    defaultValues: { amount: '', receivedAt: '', method: 'Cash', transactionId: '' },
   })
   const { errors } = form.formState
   const idempotency = useIdempotencyKey()
@@ -50,6 +51,8 @@ export function PaymentForm({ studentId, due, totalPayable, branchId }: Props) {
   const [backdate, setBackdate] = useState(false)
   const t = useT()
   const branch = useBranches().data?.find((b) => b.id === branchId)
+  const desk = useDeskCashier(branchId)
+  const method = useWatch({ control: form.control, name: 'method' })
   const range = receivedAtRange()
   const { hash } = useLocation()
   // "Add payment" after an admission links here with #pay: put the cursor straight in the amount.
@@ -72,7 +75,18 @@ export function PaymentForm({ studentId, due, totalPayable, branchId }: Props) {
   })
 
   const onSubmit = form.handleSubmit((values) => {
-    const body = { amount: values.amount, receivedAt: values.receivedAt, branchId }
+    if (desk.missing) return
+    // A plain cash payment with no cashier sends exactly the original body; the rest only when used.
+    const body = {
+      amount: values.amount,
+      receivedAt: values.receivedAt,
+      branchId,
+      ...(values.method !== 'Cash' && {
+        method: values.method,
+        transactionId: values.transactionId,
+      }),
+      ...(desk.cashierId && { cashierId: desk.cashierId }),
+    }
     setLastPayment(null)
     return pay.submit({
       studentId,
@@ -152,6 +166,56 @@ export function PaymentForm({ studentId, due, totalPayable, branchId }: Props) {
               </Button>
             </div>
           </Field>
+          <div className="pay-tender">
+            <Field id="payment-method" label="Paid by">
+              <span className="select-wrap">
+                <select
+                  id="payment-method"
+                  className="input select"
+                  {...form.register('method', {
+                    onChange: () => form.clearErrors('transactionId'),
+                  })}
+                  disabled={pay.isPending}
+                >
+                  {PAYMENT_METHODS.map((m) => (
+                    <option key={m} value={m}>
+                      {t(m)}
+                    </option>
+                  ))}
+                </select>
+                <Icon name="chevronDown" size={16} strokeWidth={2.2} />
+              </span>
+            </Field>
+            {method !== 'Cash' && (
+              <Field
+                id="payment-transaction-id"
+                label="Transaction id"
+                error={errors.transactionId?.message}
+                hint="From the bKash/Nagad message, card slip or bank deposit."
+              >
+                <input
+                  {...fieldA11y('payment-transaction-id', errors.transactionId?.message)}
+                  {...form.register('transactionId')}
+                  className="input mono"
+                  autoComplete="off"
+                  placeholder="8N7A6D5X"
+                  disabled={pay.isPending}
+                />
+              </Field>
+            )}
+          </div>
+          {desk.missing ? (
+            <p className="callout callout-warn" role="alert">
+              <Icon name="warning" size={16} strokeWidth={2.4} />
+              {t('Choose the cashier at the top right before taking money.')}
+            </p>
+          ) : (
+            desk.cashierName && (
+              <p className="muted pay-by">
+                {t('Taken by')} <b>{desk.cashierName}</b>
+              </p>
+            )
+          )}
           <details
             className="disclosure"
             open={backdate || Boolean(errors.receivedAt)}
@@ -189,6 +253,7 @@ export function PaymentForm({ studentId, due, totalPayable, branchId }: Props) {
             className="btn-block"
             pending={pay.isPending}
             pendingText="Saving…"
+            disabled={desk.missing}
           >
             টাকা নাও
           </Button>

@@ -10,7 +10,7 @@ import { EmptyState, TableSkeleton } from '@/shared/ui/feedback'
 import { Icon } from '@/shared/ui/Icon'
 import { Money } from '@/shared/ui/Money'
 import { Pagination } from '@/shared/ui/Pagination'
-import { useStudentList } from '../api'
+import { studentListCsvUrl, useStudentList } from '../api'
 import type { StudentListItem, StudentSort } from '../types'
 import { DEFAULT_SORT, useStudentListParams } from '../useStudentListParams'
 import { StudentSearchBox } from './StudentSearchBox'
@@ -189,6 +189,13 @@ export function StudentList() {
               {t('Due > 0 only')}
             </label>
           </div>
+        </div>
+        {/* EX-12: every student these filters match, not only this page. */}
+        <div className="filter-foot">
+          <a className="btn btn-secondary btn-small" href={studentListCsvUrl(query)} download>
+            <Icon name="download" />
+            {t('Download CSV')}
+          </a>
         </div>
       </section>
 

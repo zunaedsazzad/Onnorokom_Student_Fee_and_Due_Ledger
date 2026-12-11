@@ -33,6 +33,9 @@ internal sealed class ReversalConfiguration : IEntityTypeConfiguration<Reversal>
         builder.HasOne<Branch>().WithMany().HasForeignKey(r => r.PaymentBranchId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Branch>().WithMany().HasForeignKey(r => r.ReversingBranchId).OnDelete(DeleteBehavior.Restrict);
 
+        builder.Property(r => r.CashierName).HasMaxLength(Cashier.NameMaxLength);
+        builder.HasOne<Cashier>().WithMany().HasForeignKey(r => r.CashierId).OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(r => r.PaymentId).IsUnique().HasDatabaseName(PaymentUniqueIndex);
         builder.HasIndex(r => r.IdempotencyKey).IsUnique().HasDatabaseName(IdempotencyKeyUniqueIndex);
         builder.HasIndex(r => r.StudentId).HasDatabaseName("ix_reversals_student_id");

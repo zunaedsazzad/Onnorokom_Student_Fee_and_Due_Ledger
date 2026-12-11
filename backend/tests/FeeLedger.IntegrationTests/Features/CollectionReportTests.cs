@@ -131,7 +131,7 @@ public class CollectionReportTests(ApiFactory factory) : PaymentTestBase(factory
         var bytes = await response.Content.ReadAsByteArrayAsync();
         Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes[..3]);
         var lines = Encoding.UTF8.GetString(bytes[3..]).Split("\r\n");
-        Assert.Equal($"Payment,0010000001,{student.RegistrationNo},Rahim Uddin,5000,2026-12-10 12:00:00,,,", lines[1]);
+        Assert.Equal($"Payment,0010000001,{student.RegistrationNo},Rahim Uddin,5000,2026-12-10 12:00:00,,,,Cash,,", lines[1]);
         Assert.Contains("Net cash,5000", lines);
     }
 

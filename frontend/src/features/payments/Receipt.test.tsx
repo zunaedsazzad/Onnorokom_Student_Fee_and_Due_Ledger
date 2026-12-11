@@ -1,3 +1,5 @@
+import QRCode from 'qrcode'
+import { receiptUrl } from './receiptUrl'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http as mock, HttpResponse } from 'msw'
@@ -53,6 +55,35 @@ describe('Printable receipt', () => {
       'href',
       '/students/s-1',
     )
+  })
+
+  it('prints the payment method, transaction id and the named cashier', async () => {
+    renderReceipt(() =>
+      HttpResponse.json({
+        ...receipt,
+        method: 'Nagad',
+        transactionId: 'NG77X1',
+        cashierName: 'Salma Akter',
+      }),
+    )
+
+    expect(await screen.findByText('NG77X1')).toBeInTheDocument()
+    expect(screen.getByText('Nagad')).toBeInTheDocument()
+    expect(screen.getByText(/Received by:/)).toHaveTextContent('Received by: Salma Akter')
+  })
+
+  it('prints a QR code that opens this receipt', async () => {
+    renderReceipt(() => HttpResponse.json(receipt))
+
+    const qr = await screen.findByRole('img', { name: `QR code for receipt ${receipt.receiptNo}` })
+    expect(qr.getAttribute('src')).toMatch(/^data:image\/svg\+xml/)
+    // What the code holds: this receipt's own page, so a scan shows the live record.
+    const encoded = QRCode.create(receiptUrl(receipt.paymentId), { errorCorrectionLevel: 'M' })
+    expect(
+      new TextDecoder().decode(
+        Uint8Array.from(encoded.segments.flatMap((s) => [...(s.data as Uint8Array)])),
+      ),
+    ).toBe(`${window.location.origin}/receipts/${receipt.paymentId}`)
   })
 
   it('marks a reversed receipt, which can still be reprinted', async () => {

@@ -1,3 +1,4 @@
+import { CashierSelector } from '@/features/branches/CashierSelector'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http as mock, HttpResponse } from 'msw'
@@ -303,5 +304,60 @@ describe('Taking a payment', () => {
 
     expect(await screen.findByText('Select your branch first.')).toBeInTheDocument()
     expect(screen.queryByRole('form', { name: 'Take payment' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Payment method and cashier (EX-02, EX-03)', () => {
+  it('sends a bKash payment with its transaction id, normalised', async () => {
+    const { user, posted } = setup()
+    await screen.findByRole('form', { name: 'Take payment' })
+
+    await user.type(amountInput(), '2000')
+    await user.selectOptions(screen.getByLabelText('Paid by'), 'bKash')
+    await user.click(payButton())
+    expect(
+      await screen.findByText('Transaction id is required for this payment method.'),
+    ).toBeInTheDocument()
+    expect(posted).toEqual([])
+
+    await user.type(screen.getByLabelText('Transaction id'), ' 8n7a 6d5x ')
+    await user.click(payButton())
+
+    await screen.findByText('Receipt 0010000042 issued')
+    expect(posted[0]?.body).toEqual({
+      amount: 2000,
+      receivedAt: null,
+      branchId: 'b-1',
+      method: 'bKash',
+      transactionId: '8N7A6D5X',
+    })
+  })
+
+  it('waits for a cashier when the branch has a list, then names them on the payment', async () => {
+    server.use(
+      mock.get(`${API}/branches/:id/cashiers`, () =>
+        HttpResponse.json([{ id: 'c-1', branchId: 'b-1', name: 'Salma Akter', createdAt: at }]),
+      ),
+    )
+    const { user, posted } = setup()
+    renderWithProviders(<CashierSelector />)
+
+    expect(
+      await screen.findByText('Choose the cashier at the top right before taking money.'),
+    ).toBeInTheDocument()
+    expect(payButton()).toBeDisabled()
+
+    await user.selectOptions(screen.getByLabelText('Cashier'), 'Salma Akter')
+    expect(await screen.findByText('Salma Akter', { selector: 'b' })).toBeInTheDocument()
+    await user.type(amountInput(), '1000')
+    await user.click(payButton())
+
+    await screen.findByText('Receipt 0010000042 issued')
+    expect(posted[0]?.body).toEqual({
+      amount: 1000,
+      receivedAt: null,
+      branchId: 'b-1',
+      cashierId: 'c-1',
+    })
   })
 })

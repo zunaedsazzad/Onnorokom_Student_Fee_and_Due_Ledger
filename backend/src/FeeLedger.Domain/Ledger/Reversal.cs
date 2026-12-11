@@ -1,3 +1,4 @@
+using FeeLedger.Domain.Branches;
 using FeeLedger.Domain.Common;
 using FeeLedger.Domain.Students;
 
@@ -33,6 +34,12 @@ public sealed class Reversal : Entity
     /// <summary>The student's due right after this reversal.</summary>
     public long DueAfter { get; private set; }
 
+    /// <summary>Who reversed it (EX-02), from the reversing branch's cashier list.</summary>
+    public Guid? CashierId { get; private set; }
+
+    /// <summary>The cashier's name as it was at the time.</summary>
+    public string? CashierName { get; private set; }
+
     public string IdempotencyKey { get; private set; } = null!;
 
     public string RequestFingerprint { get; private set; } = null!;
@@ -52,10 +59,15 @@ public sealed class Reversal : Entity
         string reason,
         DateTimeOffset now,
         string idempotencyKey,
-        string requestFingerprint)
+        string requestFingerprint,
+        Cashier? cashier = null)
     {
         ArgumentNullException.ThrowIfNull(payment);
         ArgumentNullException.ThrowIfNull(student);
+        if (cashier is not null && cashier.BranchId != reversingBranchId)
+        {
+            throw new DomainException("The cashier works at another branch.");
+        }
 
         if (payment.StudentId != student.Id)
         {
@@ -91,6 +103,8 @@ public sealed class Reversal : Entity
             Reason = normalized,
             ReversedAt = utc.AddTicks(-(utc.Ticks % 10)), // timestamptz precision, see Payment
             DueAfter = student.Due,
+            CashierId = cashier?.Id,
+            CashierName = cashier?.Name,
             IdempotencyKey = idempotencyKey,
             RequestFingerprint = requestFingerprint,
         };

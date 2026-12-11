@@ -1,3 +1,4 @@
+import { AuditLogPage } from '@/pages/AuditLogPage'
 import { createBrowserRouter, Navigate } from 'react-router'
 import { AppLayout } from './layout/AppLayout'
 import { AdmissionPage } from '@/pages/AdmissionPage'
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
       { path: 'receipts/:paymentId', element: <ReceiptPage /> },
       { path: 'collections', element: <CollectionsPage /> },
       { path: 'due-report', element: <DueReportPage /> },
+      { path: 'audit-log', element: <AuditLogPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

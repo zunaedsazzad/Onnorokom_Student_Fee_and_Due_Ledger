@@ -17,6 +17,7 @@ import { reversePayment, type ReversePaymentVariables } from '../api'
 import { REASON_MAX, REASON_MIN, reversalSchema, type ReversalForm } from '../schema'
 import type { ReversePaymentResult } from '../types'
 import { useT } from '@/shared/i18n/lang'
+import { useDeskCashier } from '@/features/branches/deskCashier'
 
 const FIELDS = ['reason'] as const
 
@@ -35,6 +36,7 @@ interface Props {
 export function ReverseDialog({ payment, branchId, onClose }: Props) {
   const formId = useId()
   const t = useT()
+  const desk = useDeskCashier(branchId)
   const queryClient = useQueryClient()
   const idempotency = useIdempotencyKey()
   const form = useForm<ReversalForm>({
@@ -71,8 +73,12 @@ export function ReverseDialog({ payment, branchId, onClose }: Props) {
   })
 
   const onSubmit = form.handleSubmit((values) => {
-    if (!payment) return
-    const body = { reason: values.reason.trim(), branchId }
+    if (!payment || desk.missing) return
+    const body = {
+      reason: values.reason.trim(),
+      branchId,
+      ...(desk.cashierId && { cashierId: desk.cashierId }),
+    }
     return reverse.submit({
       paymentId: payment.id,
       body,
@@ -107,6 +113,7 @@ export function ReverseDialog({ payment, branchId, onClose }: Props) {
             variant="danger"
             pending={reverse.isPending}
             pendingText="Reversing…"
+            disabled={desk.missing}
           >
             {t('Reverse payment')}
           </Button>
@@ -121,6 +128,11 @@ export function ReverseDialog({ payment, branchId, onClose }: Props) {
           onSubmit={onSubmit}
           style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
         >
+          {desk.missing && (
+            <p className="callout callout-warn" role="alert">
+              {t('Choose the cashier at the top right before reversing.')}
+            </p>
+          )}
           <p>
             {t('Receipt')} <span className="mono">{payment.receiptNo}</span> {t('for')}{' '}
             <b>

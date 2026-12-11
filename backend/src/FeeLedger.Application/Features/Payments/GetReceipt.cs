@@ -19,10 +19,23 @@ public sealed class GetReceiptHandler(IAppDbContext db) : IHandler
                 where p.Id == id
                 select new
                 {
-                    p.Id, p.ReceiptNo, p.Amount, p.ReceivedAt, p.RecordedAt, p.DueAfter,
-                    StudentId = s.Id, StudentName = s.Name, s.RegistrationNo,
-                    ProgramName = pr.Name, BranchId = b.Id, BranchName = b.Name, BranchCode = b.Code,
+                    p.Id,
+                    p.ReceiptNo,
+                    p.Amount,
+                    p.ReceivedAt,
+                    p.RecordedAt,
+                    p.DueAfter,
+                    StudentId = s.Id,
+                    StudentName = s.Name,
+                    s.RegistrationNo,
+                    ProgramName = pr.Name,
+                    BranchId = b.Id,
+                    BranchName = b.Name,
+                    BranchCode = b.Code,
                     Reversed = db.Reversals.Any(r => r.PaymentId == p.Id),
+                    p.Method,
+                    p.TransactionId,
+                    p.CashierName,
                 })
             .FirstOrDefaultAsync(ct).ConfigureAwait(false)
             ?? throw PaymentErrors.NotFound(id);
@@ -30,6 +43,7 @@ public sealed class GetReceiptHandler(IAppDbContext db) : IHandler
         // A reversed receipt can still be reprinted; it is marked so (FR-RC-04).
         return new ReceiptResponse(row.Id, row.ReceiptNo, row.Amount, row.ReceivedAt, row.RecordedAt, row.DueAfter,
             row.Reversed ? PaymentStatus.Reversed : PaymentStatus.Active, row.StudentId, row.StudentName,
-            row.RegistrationNo, row.ProgramName, row.BranchId, row.BranchName, BranchCode.Format(row.BranchCode));
+            row.RegistrationNo, row.ProgramName, row.BranchId, row.BranchName, BranchCode.Format(row.BranchCode),
+            row.Method, row.TransactionId, row.CashierName);
     }
 }
