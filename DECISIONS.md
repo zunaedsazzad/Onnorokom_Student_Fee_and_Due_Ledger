@@ -8,6 +8,26 @@ and where the evidence lives.
 Every entry uses the same fields: **Decision** (what was chosen), **Why**, **Rejected** (the
 alternatives considered), and **Evidence** (the code or test that proves it).
 
+**The 13 open decisions from the requirements doc, and where each is answered**
+
+| Open decision | Entry |
+| --- | --- |
+| Receipt format | D-23 |
+| Receipt counter | D-39 |
+| Backdated receivedAt | D-43 |
+| Course-wise discount | D-30 |
+| Admission branch | D-33 |
+| Payment branch input | D-44 |
+| Reversal branch | D-46 |
+| Locking | D-40 (and D-04) |
+| Redis contents | D-26, D-16 |
+| Mobile format | D-09 |
+| Duplicate students | D-34 |
+| Report day | D-12, D-49 |
+| Production changes | §12 |
+
+Evidence for every brief requirement, row by row: [docs/TRACEABILITY.md](./docs/TRACEABILITY.md).
+
 ---
 
 ## 1. Context and assumptions
@@ -883,8 +903,6 @@ status code or immutability rule changed, and every new request field is optiona
 
 ## 12. What changes in production
 
-_Grows with each phase; finalised in P13._
-
 - Authentication and roles (Admin, Cashier, Branch Manager, Auditor) with branch scoping (EX-01).
   The branch dropdown would become the user's assigned branch.
 - Secrets from a vault or secret store instead of environment defaults; TLS termination at the edge.
@@ -892,6 +910,10 @@ _Grows with each phase; finalised in P13._
 - OpenTelemetry traces and metrics alongside the structured logs; alerting on 5xx rates and
   receipt-gap checks.
 - Rate limiting on write endpoints; PostgreSQL backups with point-in-time recovery.
+- **SMS receipts through an outbox.** The payment transaction writes an `outbox` row; a worker
+  sends the SMS and retries, so a slow or failed SMS gateway never blocks or rolls back a payment.
+- **Read replica for reports.** Collection and due reports and CSV exports read from a replica, so
+  month-end reporting does not compete with the row locks on the payment path.
 - **EX-06 Day close (not built in P12).** A `day_closes` row per branch and Dhaka date: counted cash
   entered by the cashier, expected = that day's Cash net from `byMethod`, difference shown as
   shortfall/excess, closed by the named cashier. A closed day blocks backdated payments into it

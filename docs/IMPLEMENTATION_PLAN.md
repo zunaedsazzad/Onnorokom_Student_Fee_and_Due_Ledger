@@ -738,7 +738,7 @@ Unbuilt items go to DECISIONS "What I would add in production", with a one-line 
 
 ### P13 — Final verification and submission
 
-- [ ] Fresh `git clone` into a temp folder, `docker compose up --build` on empty volumes, then the
+- [x] Fresh `git clone` into a temp folder, `docker compose up --build` on empty volumes, then the
       full walkthrough:
   1. Create a branch.
   2. Create a program.
@@ -747,13 +747,18 @@ Unbuilt items go to DECISIONS "What I would add in production", with a one-line 
   5. Reverse.
   6. Check the collection reports for today and yesterday.
   7. Check the due report.
+
+  Done 12 Dec on a copy of the uncommitted working tree (not a clone), all 15 checks passing;
+  results in [TRACEABILITY.md](./TRACEABILITY.md).
 - [ ] All tests, CI green, and the load test re-run if money code changed after P11.
-- [ ] Walk the **traceability matrix** in the requirements doc: every brief row has evidence (a test
+      Tests and load test done 12 Dec (348 backend, 171 frontend; load run `20261211T213236Z`,
+      0 violations). CI is checked after the push.
+- [x] Walk the **traceability matrix** in the requirements doc: every brief row has evidence (a test
       name or a screen).
-- [ ] DECISIONS: all 13 open decisions from the requirements doc are recorded (§9.1 map), plus
+- [x] DECISIONS: all 13 open decisions from the requirements doc are recorded (§9.1 map), plus
       "What changes in production".
-- [ ] AI_USAGE: final pass, kept short.
-- [ ] No secrets, no `*.pdf` brief, no TODOs or dead code; the `.env.example` files are complete.
+- [x] AI_USAGE: final pass, kept short.
+- [x] No secrets, no `*.pdf` brief, no TODOs or dead code; the `.env.example` files are complete.
 - [ ] Push, check the public repo shows `backend/` and `frontend/`, tag `v1.0.0`, and **you submit
       the form** before 11:59:59 PM on 12 Dec.
 
